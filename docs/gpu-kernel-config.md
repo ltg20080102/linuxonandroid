@@ -15,6 +15,7 @@ GUI 阶段解决 console 冲突并用于 Xorg/LightDM/XFCE。
 | --- | --- | --- | --- | --- |
 | **VT=n（当前基线）** | `config/um-arm64-gpu.config` | `build/gpu-artifacts-vtoff/linux-bionic` | 正常：UML stdio console 注册成功，`tty0` + `mc-1` | headless GPU/DRM/FB/dma-buf 开发基线 |
 | **VT=y（GUI）** | 追加 `config/um-arm64-gpu-vt.config` | `build/gui-artifacts/linux-bionic` | 正常：`tty0` + `umltty0..15` | GUI/LightDM/XFCE 内核；旧 `build/gpu-artifacts/linux-bionic`（`fc5f7439...`）保留为历史参考 |
+| **App-shell（待验证）** | 再追加 `config/um-arm64-app-shell.config` | `build/app-kernel-artifacts/linux-bionic` | 正常：`tty0` + `umltty0..15` | App 外壳（共享屏幕/输入/音频）内核；分支 `um-arm64-app-shell` 尚未并入 main |
 
 - VT=n 当前基线保留：`DRM`、`DRM_VIRTIO_GPU`、`DRM_VIRTIO_GPU_KMS`、`FB`、
   `UDMABUF`、`DMABUF_HEAPS`、`DMABUF_HEAPS_SYSTEM`、`VIRTIO_UML`、
@@ -77,8 +78,33 @@ EXTRA_CONFIG="config/um-arm64-page4k.config \
 ```
 
 它设置 `CONFIG_EXPERT=y`、`CONFIG_VT=y`、`# CONFIG_VT_CONSOLE is not set`。
-**警告**：如上节所述，这会破坏现有 fd:1 console，只应用于独立的 O/ART 和后续
-GUI 实验，不要用于当前 boot 基线。
+GUI 阶段已在 `be0c251` 修复 VT 与 UML stdio console 冲突（VT 启用时 UML console
+使用动态 major 0/`umltty`），VT=y 现在用于独立 GUI 内核；VT=n 仍是 headless
+基线，构建 headless 内核时不要叠加 VT fragment。
+
+### App-shell 内核（待设备验证）
+
+文件 `config/um-arm64-app-shell.config`，在 GUI/VT=y fragment 之后合并：
+
+```sh
+EXTRA_CONFIG="config/um-arm64-page4k.config \
+  linux-um-arm64/tools/um-arm64/config/smp.config \
+  config/um-arm64-gpu.config \
+  config/um-arm64-gpu-vt.config \
+  config/um-arm64-app-shell.config"
+```
+
+内容：`CONFIG_INPUT=y`、`CONFIG_INPUT_EVDEV=y`、`CONFIG_SOUND=y`、`CONFIG_SND=y`、
+`CONFIG_SND_PCM=y`、`CONFIG_UML_DESKTOP_SOUND=y`。在 7.3.1 中必须同时设置
+`SOUND=y`，否则 `SND` 会被 Kconfig 丢弃。
+
+- 内核分支：`um-arm64-app-shell`，commit `fa4240d7fab0`（基于 `be0c251`），已推送
+  fork；**尚未并入 `um-arm64` main**，待设备验证后再决定。
+- 产物：`build/app-kernel-artifacts/linux-bionic`（SHA256 `acf09ec7...`），
+  `stub_exe_bionic` `e0806b97...`，内核版本 `7.3.1-gfa4240d7fab0`。
+- 保留 HOST_VISIBLE、VT/console 共存、SMP、4 KiB 页、DRM/virtio-gpu；未移植
+  Android guest 专用的 userfaultfd/BPF_JIT/ashmem 等补丁。
+- 构建与用法见 [android-shell-integration.md](android-shell-integration.md)。
 
 ### 拆分与等价性
 
@@ -392,9 +418,15 @@ VT=y 版本的正常 `/um-init` 启动没有 fd:1 console 输出：`linux-um-bio
 `build/boot-armbian-gui-control-bionic-4cpu-seccomp.log` 和
 `build/boot-armbian-gui-control-bionic-session/`。
 
-**当前定位**：保留为后续 GUI/console 参考产物；在 console 共存问题解决前，
-不作为正常启动内核使用。Xorg/LightDM/GUI 需要另行解决；可评估不依赖 VT 的
-KMS/Wayland 路线。
+**当前定位（2027-01-01 GUI 阶段后）**：上述 console 冲突已由 `be0c251` 解决；
+旧 `build/gpu-artifacts/linux-bionic`（`fc5f7439...`）仅保留为历史参考，
+当前 GUI 内核产物是 `build/gui-artifacts/linux-bionic`（`3fed5c11...`）。
+
+> **历史记录（GUI 阶段之前）。** 下列“后续 boot 验证计划”和“未完成项”中的
+> GUI/VT 条目已被 [gui-display-bringup.md](gui-display-bringup.md) 与
+> [android-shell-integration.md](android-shell-integration.md) 更新：VT 共存、
+> LightDM/XFCE、虚拟屏幕/scanout 已验证；App 外壳主机侧已完成、设备侧待验证；
+> 输入、WSI/vkcube 重测与 dma-buf 零拷贝仍待做。
 
 ## 后续 boot 验证计划
 
