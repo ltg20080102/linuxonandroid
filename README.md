@@ -19,8 +19,9 @@ root filesystem.
 - Armbian XFCE graphical rootfs: built and boot-verified; GUI display is pending
   DRM/GPU bring-up.
 - Network: `umnet + passt` verified on Alpine and Armbian (DHCP, DNS, IPv4/IPv6).
-- GPU kernel configuration: compiled; virtual GPU display/runtime validation and
-  host GPU helper are in progress.
+- GPU kernel configuration: compiled; VT=n boot baseline verified.
+- VirGL headless GPU: **verified** — guest sees virtio-gpu `/dev/dri`, draws with
+  `GL_RENDERER=virgl (Adreno 840)`. Venus/Vulkan and GUI display are next.
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
   later optimization track.
 

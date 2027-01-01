@@ -19,8 +19,9 @@
 | OpenGL 路线 | 优先 **Zink over Venus**；VirGL 只用于首版 GLES 快速验证/兼容回退 |
 | gfxstream | **不采用** |
 | Turnip | 保留为第二阶段 native context 性能路线，不作为第一版 |
+| VirGL GLES | **headless 已验证**：guest `/dev/dri/card0`/`renderD128`，`GL_RENDERER=virgl (Adreno 840)`，绘制/像素回读通过；详见 [host-gpu-virgl.md](host-gpu-virgl.md) |
 | 高性能共享内存 | Host root daemon 通过 `AHardwareBuffer` / dma-buf 导入 EGL/Vulkan，再经 virtio-gpu 共享；目标零拷贝 scanout |
-| 当前阻塞 | 主机 Vulkan 的 Venus 必需扩展、Adreno 840/Android 17 上的主机 GPU 桥验证、SMP 与 GPU 的联合负载验证；图形 rootfs 已就绪但 7.3.1 UML 内核尚无 DRM/FB/VT，GUI 显示尚未验证 |
+| 当前阻塞 | Venus 主机 Vulkan 扩展/协议实现、GUI 显示（VT=y console 共存或 KMS/Wayland）、dma-buf 零拷贝、关机 double-unplug 修复、SMP+GPU 联合负载 |
 
 ## 2. 项目目标与约束
 

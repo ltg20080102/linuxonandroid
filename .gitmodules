@@ -1,3 +1,7 @@
 [submodule "linux-um-arm64"]
 	path = linux-um-arm64
 	url = git@github.com:ltg20080102/linux-um-arm64.git
+[submodule "uml-gpu"]
+	path = uml-gpu
+	url = git@github.com:ltg20080102/linux7.3.1-uml-gpu.git
+	branch = main
