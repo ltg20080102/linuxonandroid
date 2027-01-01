@@ -13,6 +13,11 @@
 > 第 5、7 节设想的 sealed-memfd physmem + guest-vram/GUEST blob + LD_PRELOAD shim
 > 绕行。sealed-memfd 分支仅作为本地实验记录保留（未推送、未集成）。host 侧 Venus
 > 实现和实测证据仍然有效。
+>
+> **后续实现（2027-01-01）：** 标准 `HOST_VISIBLE` 路径已由独立子代理实现并验证：
+> `uml-gpu` 的 `host-visible` 已并入 `main`（`d728cdab`），内核 `um-arm64` 已并入
+> `1c113f74`；guest `+host_visible`，`Virtio-GPU Venus (Adreno 840)` 与 headless compute
+> 通过。详见 [virtio-uml-host-visible.md](virtio-uml-host-visible.md)。本文保留为阶段记录。
 
 ## 1. 结论摘要
 
@@ -270,7 +275,10 @@ External buffer 属性：OPAQUE_FD features `0x7`；DMA_BUF features `0x6`，
 - 结论：用户选择实现标准 `HOST_VISIBLE` 路径；sealed memfd/guest shim 绕行已停止。
   host Turnip/AHB 暂不作为当前主线，以后按 image/dma-buf 需求再评估。
 
-## 7. 后续方向（2027-01-01 更新）
+## 7. 后续方向（2027-01-01 更新；现已实现）
+
+> 该方向已由 `virtio-uml-hostvisible` 子代理实现，见
+> [virtio-uml-host-visible.md](virtio-uml-host-visible.md)。
 
 用户决定实现标准 `VIRTIO_GPU_F_HOST_VISIBLE` 路径，不采用 guest Mesa shim / guest-vram 绕行。
 下一步由独立子代理负责：

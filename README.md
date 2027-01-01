@@ -17,15 +17,16 @@ root filesystem.
 
 - Linux 7.3.1 ARM64 UML bionic kernel: built and boot-verified on the phone.
 - Armbian XFCE graphical rootfs: built and boot-verified; GUI display is pending
-  DRM/GPU bring-up.
+  the display/scanout and VT/KMS work.
 - Network: `umnet + passt` verified on Alpine and Armbian (DHCP, DNS, IPv4/IPv6).
 - GPU kernel configuration: compiled; VT=n boot baseline verified.
 - VirGL headless GPU: **verified** — guest sees virtio-gpu `/dev/dri`, draws with
   `GL_RENDERER=virgl (Adreno 840)`.
-- Venus host helper: implemented (virglrenderer Venus + render server,
-  blob/context-init/fence). Guest Vulkan still needs a host-visible shared memory
-  region in virtio-uml; standard `VIRTGPU_PARAM_HOST_VISIBLE` support is next, then
-  GUI display. See [host-gpu-venus.md](docs/host-gpu-venus.md).
+- Venus: standard `HOST_VISIBLE` path **verified** — guest reports `+host_visible`,
+  enumerates `Virtio-GPU Venus (Adreno 840)`, and completes a headless compute/readback
+  through the host Venus helper. Next: GUI/display, image/WSI and zero-copy dma-buf.
+  See [virtio-uml-host-visible.md](docs/virtio-uml-host-visible.md) and
+  [host-gpu-venus.md](docs/host-gpu-venus.md).
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
   later optimization track.
 
@@ -44,6 +45,7 @@ SHA256 checksums. See `docs/` for build and boot procedures.
 - [Networking](docs/networking-uml.md)
 - [VirGL GPU](docs/host-gpu-virgl.md)
 - [Venus host helper](docs/host-gpu-venus.md)
+- [virtio-uml standard HOST_VISIBLE](docs/virtio-uml-host-visible.md)
 - [GPU kernel configuration](docs/gpu-kernel-config.md)
 - [GUI rootfs candidates](docs/gui-rootfs-candidates.md)
 - [nolibc research](docs/nolibc-research.md)

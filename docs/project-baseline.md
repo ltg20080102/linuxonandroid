@@ -20,9 +20,9 @@
 | gfxstream | **不采用** |
 | Turnip | 保留为第二阶段 native context 性能路线，不作为第一版 |
 | VirGL GLES | **headless 已验证**：guest `/dev/dri/card0`/`renderD128`，`GL_RENDERER=virgl (Adreno 840)`，绘制/像素回读通过；详见 [host-gpu-virgl.md](host-gpu-virgl.md) |
-| Venus host helper | **host 侧已实现并构建**：virglrenderer Venus + render server，blob/UUID/context-init/fence；guest 仍缺 virtio-uml 的 host-visible 共享内存区；详见 [host-gpu-venus.md](host-gpu-venus.md) |
+| Venus / HOST_VISIBLE | **标准路径已实现并验证**：`um-arm64` 含 host-visible transport，`uml-gpu` helper 含 host-visible/Venus；guest `Virtio-GPU Venus (Adreno 840)`，headless compute/读回通过；详见 [virtio-uml-host-visible.md](virtio-uml-host-visible.md) |
 | 高性能共享内存 | Host root daemon 通过 `AHardwareBuffer` / dma-buf 导入 EGL/Vulkan，再经 virtio-gpu 共享；目标零拷贝 scanout |
-| 当前阻塞 | virtio-uml 缺少 host-visible 共享内存区（guest Venus 报 `required kernel params (4 or 9) is missing`）、GUI 显示（VT=y console 共存或 KMS/Wayland）、dma-buf 零拷贝、关机 double-unplug 修复、SMP+GPU 联合负载 |
+| 当前阻塞 | 完整 GUI（display/scanout/EDID、KMS/VT 共存、fb0、input）、image/WSI 与 dma-buf 零拷贝（host 缺 `VK_EXT_image_drm_format_modifier`）、关机 double-unplug 修复、SMP+GPU 联合负载；headless Venus 已通 |
 
 ## 2. 项目目标与约束
 
@@ -223,19 +223,19 @@ Host 侧：
 
 - `virglrenderer` 需要启用 Venus（例如 `-Dvenus=true`）。
 - host GPU helper 需要处理 Venus 所需的 virtio-gpu 特性、context 和 blob 资源。
-- 当前 abhishek 的 `gpu_device.c` 只声明了 `VIRTIO_GPU_F_VIRGL`；要支持 Venus，需要扩展 host bridge，或复用已有的 vhost-user-gpu/Venus 实现。
+- 我们在 abhishek `gpu_device.c` 上扩展了 Venus、render server、blob/context-init/fence 和 host-visible blob fd 交付；详见 [host-gpu-venus.md](host-gpu-venus.md) 与 [virtio-uml-host-visible.md](virtio-uml-host-visible.md)。
 - Host 需要具备 Android 上的 Venus Vulkan 扩展条件，使用 Adreno 原生 Vulkan。
 
 Guest 侧：
 
 - 内核启用 `DRM_VIRTIO_GPU`、`VIRTIO_UML`、`UML_DMA_EMULATION`、`UML_IOMEM_EMULATION`。
-- Mesa 需要构建 `virtio` Vulkan 驱动（Venus），OpenGL 路线使用 `zink`。
+- Mesa 需要提供 `virtio`/Venus ICD（当前 Armbian 26.11.11 自带 Mesa 27 已包含）；OpenGL 路线使用 `zink`。
 - 典型的 Mesa 构建目标是 `-Dvulkan-drivers=virtio -Dgallium-drivers=zink,virgl`；具体选项以所使用 Mesa 版本的构建系统为准。
 
 ### 6.5 分阶段图形验证
 
 1. **P0**：使用现有 VirGL 路径，先完成 virtio-gpu 与 guest 用户态的 GLES 冒烟测试。
-2. **P1**：host 启用 Venus，guest 构建 Mesa virtio/ Venus ICD，运行 `vkcube` 验证 Vulkan。
+2. **P1**：host 启用 Venus，guest 使用 Mesa virtio/Venus ICD；headless Venus compute 已通过，`vkcube`/OpenGL 验证待跑。
 3. **P2**：guest 启用 Zink，运行 OpenGL 测试；随后接入 `AHardwareBuffer`/dma-buf direct scanout。
 4. **P3**：评估 Turnip native context/vDRM + KGSL 桥，比较性能后再决定是否替换 Venus。
 
@@ -280,21 +280,22 @@ Host root daemon
 
 ### 7.4 当前 host bridge 与 guest 内核的缺口
 
-- host helper 已支持 VirGL 和 Venus：Venus 模式包含 resource blob、UUID、context-init、
-  per-context fence、render server；`uml-gpu` 已提交 `61ea557`。GLES 路径仍可用。
-- 剩余阻塞在 guest 内核：`virtio-uml` 的 config ops 没有 `get_shm_region`，`virtio_gpu` 的
-  `has_host_visible` 永远为 false；guest Mesa 需要 `VIRTGPU_PARAM_HOST_VISIBLE` 或 ChromeOS
-  的 `GUEST_VRAM` 之一。
-- 用户已选择实现标准 `HOST_VISIBLE` 路径，而不采用 guest Mesa shim / guest-vram 绕行；
-  还需补 virtio-uml 共享内存区、guest DRM 映射和 host helper 的 host-visible blob 映射。
+- host-visible 标准路径已实现并验证：`virtio-uml` 提供 `get_shm_region`，host helper
+  通过 slave-request 通道交付 blob fd；guest 使用既有 UML TLB sync 映射。详见
+  [virtio-uml-host-visible.md](virtio-uml-host-visible.md)。
+- guest `virtio_gpu` 打印 `+host_visible`，`VIRTGPU_PARAM_HOST_VISIBLE=1`，Mesa 27/Venus
+  在 Adreno 840 上完成 `vkCreateDevice` 与 compute 读回。
+- 剩余缺口集中在完整图形栈：display/scanout/EDID、KMS/VT 共存、fb0、input、
+  dma-buf/image/WSI 与零拷贝；host 缺 `VK_EXT_image_drm_format_modifier` 可能影响
+  image/scanout。内核模块加载仍未支持（GPU/DRM built-in，不影响当前路径）。
 - 不能假设“打开 `/dev/dri/renderD128` 就拿到 Adreno GPU”；本机 GPU 路径是 KGSL + Android EGL/Vulkan。
 
 ## 8. 风险与待验证项
 
 1. **Host Vulkan Venus 扩展**：已实测 Adreno 840 有 `VK_EXT_external_memory_dma_buf`、`VK_EXT_queue_family_foreign`、`VK_ANDROID_external_memory_android_hardware_buffer` 等；缺 `VK_EXT_image_drm_format_modifier`、`VK_EXT_external_memory_host`。`dma_buf` 本体可用，image modifier 的缺失可能影响 image/scanout。
 2. **SMP + GPU 联合负载**：2/4 vCPU 已单独启动验证；多核和 GPU host bridge 同时工作时的稳定性尚未验证。
-3. **Adreno 840 / Android 17 兼容性**：abhishek 的 host GPU 桥主要在其它 Android 设备和版本上验证；本机需要重新验证 EGL/Vulkan 初始化。
-4. **Host bridge 功能缺口**：host helper 已支持 Venus/blob/context-init/fence；剩余标准 `HOST_VISIBLE` 共享内存区、host-visible blob 映射和 dma-buf direct scanout 协议。
+3. **Adreno 840 / Android 17 兼容性**：host helper 已在本机完成 GLES 与 headless Venus compute 验证；完整图形/WSI 仍待验证。
+4. **Host bridge 功能缺口**：host helper 已支持 Venus/blob/context-init/fence/host-visible fd 交付；剩余 dma-buf direct scanout、image/WSI、display/input 等协议。
 5. **零拷贝 scanout**：从 `AHardwareBuffer` 到 guest scanout 的路径需要 host/guest 协议配合，不能只靠内核选项完成。
 6. **SELinux 与 root helper**：SELinux 为 Enforcing，root helper 访问 vendor GPU/文件描述符传递需做实际验证。
 7. **内核版本更新**：7.3.1 是当前选定基线；若需要 7.3.x 后续稳定补丁，可在 GPU/SMP 基线稳定后继续合并。
@@ -316,8 +317,9 @@ Host root daemon
 - [x] 移植 abhishek GPU host bridge（`android/gpu_device.c`）到 7.3.1；headless VirGL GLES 已验证。
 - [x] 使用自研 GLES 探针验证 GLES（未跑 glmark2）。
 - [x] 在 host 验证 Venus Vulkan 扩展；构建 host virglrenderer Venus 后端并提交 host helper（Venus 模式）。
-- [ ] 实现 virtio-uml 标准 `HOST_VISIBLE`（host-visible 共享内存区、guest DRM 映射、host helper blob 映射）。
-- [ ] 构建 guest Mesa（Venus + Zink），运行 `vkcube` 和 OpenGL 测试。
+- [x] 实现 virtio-uml 标准 `HOST_VISIBLE`（host-visible 共享内存区、guest TLB/DRM 映射、host helper blob fd 交付）；headless Venus compute 已验证。
+- [x] 使用 Armbian 自带 Mesa 27 的 Venus ICD，通过标准 `HOST_VISIBLE` 完成 `vkCreateDevice` 与 compute 读回。
+- [ ] 使用 `vkcube`/Zink 运行非 compute 的 Vulkan/OpenGL 测试。
 - [ ] 实现 `AHardwareBuffer`/dma-buf 导入与 fence 同步。
 - [ ] 实现 direct scanout，移除逐帧回读。
 - [ ] 记录性能数据；如达到瓶颈，再启动 Turnip native context 评估。
