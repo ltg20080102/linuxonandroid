@@ -40,8 +40,10 @@ root filesystem.
   clean stop/remount and long-run checks remain. The APK is debug-signed and
   local-only (App code has no top-level LICENSE). See
   [android-shell-integration.md](docs/android-shell-integration.md).
-- dma-buf / PRIME: host-side audit and a P0–P4 plan are complete; no zero-copy
-  display path is implemented yet. See
+- dma-buf / PRIME: host-side audit and a P0–P4 plan are complete. The chosen
+  target is an Android AHB/dma-buf, direct-render-capable display path (zero
+  CPU readback/copy; HWC direct scanout as an optimization), starting with P0
+  host capability probes. No zero-copy path is implemented yet. See
   [dma-buf-zero-copy-design.md](docs/dma-buf-zero-copy-design.md).
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
   later optimization track.

@@ -710,7 +710,7 @@ P0  ──(host EGL/Vulkan/AHB/linear image 结果)──┐
 - 部分旧构建和旧测试日志已按 `docs/workspace-baseline.md` 清理；最终 GUI/App 证据和部分小型历史证据仍保留，但本文不依赖它们继续存在。文中已验证结论以 `docs/` 中已经记录的结果为准；其中 host Vulkan 扩展、App 运行和 Xorg DRI3/glamor 等事实在对应 docs 中有明确记录。若需重跑，应使用当前基线产物重新采集。
 - 旧 `docs/vkcube-wsi.md` 的失败条件与当前 GUI 不同（旧环境无 DRI3）；本方案不把它当作当前 WSI 结论。
 
-### 6.5 需要 lead 决策的取舍
+### 6.5 需要 lead 决策的取舍（已在第 7 节作出选择）
 
 1. **目标口径**：接受“GPU 拷贝到 AHB/EGL，消除 CPU 回读”作为阶段性成果，还是必须做到 HWC direct scanout？两者代价差异很大；前者可能不必补 guest AHB 注入协议。
 2. **host 后端**：继续使用 Adreno 专有 Vulkan（缺 image modifier，但 AHB 可用），还是为 `VK_EXT_image_drm_format_modifier` 投入 host Turnip 构建/适配？Turnip 还需评估 KGSL 与 Adreno 在 Android 上的运行条件，且仍不解决显示桥。
@@ -718,3 +718,70 @@ P0  ──(host EGL/Vulkan/AHB/linear image 结果)──┐
 4. **内核/App 分支策略**：先在 `um-arm64` 主线做 P1/P2 所需内核能力，再把 `um-arm64-app-shell` 合并/适配；还是直接在 app-shell 分支上迭代？必须避免破坏当前已验证的 App 启动与 5 参数屏幕。
 5. **显示目标**：短期是否继续以 VirGL/GLES 为 GUI 主线（当前已验证），把 Venus 仅用于 compute/未来 WSI，还是要求尽快切换到 Zink/Venus GUI？后者需要 B7 的 Venus 显示路径，不应与当前 scanout 修复混在一起。
 6. **设备测试窗口**：设备在线，是否正在使用由 lead 确认；P0 探针需要短暂占用/独立 boot。lead 需要安排用户空闲窗口，并确认不触碰当前 App 数据和 rootfs。
+
+---
+
+## 7. Lead 决策（2027-01-01）
+
+用户要求选择“更彻底、并为后续 Turnip/native context 留路”的方案。本阶段选择：
+
+**以 Android AHB/dma-buf 作为唯一长期呈现目标，按“未来由 guest 直接渲染”设计
+呈现协议，分阶段实现。**
+
+### 7.1 具体选择
+
+1. **最终形态**：App 持有 AHB（或等价的 Android buffer queue），helper 与 guest
+   （包括未来的 Turnip/native context）直接在同一 dma-buf/AHB 上渲染；帧同步使用
+   Android native fence / `sync_file`；App 通过 AHB 队列呈现。最终路径没有
+   GPU→CPU 回读，也没有 CPU 帧拷贝。AHB 由 App 分配/持有，导出 dma-buf 后交给
+   helper/guest 借用，并负责区分“渲染中”和“可呈现”状态。
+2. **过渡步骤**：允许 P2 先做 host GPU blit/拷贝到 AHB，先把 CPU 回读和 CPU 帧
+   拷贝从当前路径移除；但 buffer 所有权、fd 传递、fence、尺寸/格式协商、队列
+   回收从一开始就按最终直接渲染协议设计。以后把生产者从“helper blit”替换为
+   “guest 直接渲染”时，不更换 App 的呈现协议。
+3. **HWC direct scanout**：作为 P3 的优化/验收加分项，不作为 P2 的硬前提。它依赖
+   HWC、图层、格式/usage、窗口是否全屏等设备条件；我们的目标是不经 CPU 回读、
+   可由 HWC 直接扫描或交由 SurfaceFlinger 合成，两种情况都接受。
+4. **host 后端**：近期继续使用 Adreno 专有 Vulkan/EGL，P0 先实测 Adreno 的
+   AHB/dma-buf import/export；不把 host Turnip 作为近期前置。但协议只使用标准
+   AHB/dma-buf/external memory/fence，不依赖 Adreno 私有格式或私有接口，确保
+   未来 Turnip 可以作为可替换 backend；若 P0 证明 AHB 路线受限或 native
+   context 明确需要 Turnip，再评估推进 Turnip，而不是现在预先重建。
+5. **App/helper 架构**：保持 untrusted_app 子进程 helper + 继承 fd
+   （socketpair/`SCM_RIGHTS`）；默认不引入 root daemon/Binder。App 负责 AHB 与
+   Surface 生命周期，helper 只借用 buffer；这为未来 guest native context 直接
+   渲染保留了 host→guest dma-buf 注入接口的位置。
+6. **GUI / Venus**：短期内 Xorg/XFCE 继续使用已验证的 VirGL/GLES；Venus 保持
+   compute 和未来 WSI/native context 路线，不因为转向 AHB 呈现而删改现有
+   host-visible/Venus 工作。呈现协议不绑定 vrend、Venus 或 Turnip 中任何一个。
+7. **分支策略**：P0/P1 探针不改内核/App 默认路径。内核侧工作（guest PRIME、
+   host→guest dma-buf 导入、fence）在基于 `um-arm64` main 的独立特性分支验证，
+   之后再与 `um-arm64-app-shell` 对齐；保持当前 App 的启动、5 参数屏幕、Fast
+   模式、输入/音频/网络接口不回归。
+
+### 7.2 直接顺序
+
+1. **P0（优先）**：host EGL/Vulkan/AHB/dma-buf 能力探针，确认 Adreno 上用 AHB 作为
+   渲染目标和呈现目标的 runtime 能力；同时做 guest PRIME 与真实 Xorg 下
+   `vkcube --wsi xcb` 探针（见第 5 节切片 1/2）。不修改生产路径。
+2. **P1**：guest PRIME export/import 与 fence 语义，确定哪些资源可以直接交给 host。
+3. **P2**：按 P0/P1 结果实现 AHB 呈现协议和 fence，先允许 GPU blit 作为过渡；
+   若 P0/P1 证明 guest 可以直接渲染进 App 的 AHB/dma-buf，则直接走
+   guest→AHB 的直接渲染路径。
+4. **P3/P4**：HWC direct scanout 验证，以及 App 内 AHB 队列、SELinux/Surface
+   生命周期和旧路径回退的最终集成。
+
+### 7.3 不选择的路线
+
+- **只做 GPU 拷贝到 AHB**：可以作为 P2 过渡，但不作为终点，因为它仍多一次 GPU
+  拷贝，也不为 guest native context 直接渲染留出路径。
+- **把 HWC direct scanout 当硬前提**：Android 合成/HWC 是设备与图层相关的优化，
+  不是可移植 API 契约；若把它作为前提，可能阻塞 AHB 呈现协议本身的落地。
+- **先做 host Turnip**：Turnip 不解决“guest 输出如何到 Android 可呈现对象”的
+  桥，且本机未经构建/验证；它只作为 AHB 能力受限时的后置选项。
+- **引入 root daemon/Binder**：当前 untrusted_app 子进程 helper + 继承 fd 已能
+  运行 GPU/显示/输入/音频；AHB 呈现不需要 root。若未来系统级共享需要，再单独
+  评估 SELinux/权限模型。
+
+该决策不改变现有 App/内核/helper 的生产路径；实际改动仍需等 P0 设备探针结果后
+再进入分支和提交。
