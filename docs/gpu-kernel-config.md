@@ -15,7 +15,7 @@ GUI 阶段解决 console 冲突并用于 Xorg/LightDM/XFCE。
 | --- | --- | --- | --- | --- |
 | **VT=n（当前基线）** | `config/um-arm64-gpu.config` | `build/gpu-artifacts-vtoff/linux-bionic` | 正常：UML stdio console 注册成功，`tty0` + `mc-1` | headless GPU/DRM/FB/dma-buf 开发基线 |
 | **VT=y（GUI）** | 追加 `config/um-arm64-gpu-vt.config` | `build/gui-artifacts/linux-bionic` | 正常：`tty0` + `umltty0..15` | GUI/LightDM/XFCE 内核；旧 `build/gpu-artifacts/linux-bionic`（`fc5f7439...`）保留为历史参考 |
-| **App-shell（待验证）** | 再追加 `config/um-arm64-app-shell.config` | `build/app-kernel-artifacts/linux-bionic` | 正常：`tty0` + `umltty0..15` | App 外壳（共享屏幕/输入/音频）内核；分支 `um-arm64-app-shell` 尚未并入 main |
+| **App-shell（设备启动已验证）** | 再追加 `config/um-arm64-app-shell.config` | `build/app-kernel-artifacts/linux-bionic` | 正常：`tty0` + `umltty0..15` | App 外壳（共享屏幕/输入/音频）内核；分支 `um-arm64-app-shell` 尚未并入 main |
 
 - VT=n 当前基线保留：`DRM`、`DRM_VIRTIO_GPU`、`DRM_VIRTIO_GPU_KMS`、`FB`、
   `UDMABUF`、`DMABUF_HEAPS`、`DMABUF_HEAPS_SYSTEM`、`VIRTIO_UML`、
@@ -99,7 +99,8 @@ EXTRA_CONFIG="config/um-arm64-page4k.config \
 `SOUND=y`，否则 `SND` 会被 Kconfig 丢弃。
 
 - 内核分支：`um-arm64-app-shell`，commit `fa4240d7fab0`（基于 `be0c251`），已推送
-  fork；**尚未并入 `um-arm64` main**，待设备验证后再决定。
+  fork；**尚未并入 `um-arm64` main**。设备上已通过 App 启动 Armbian XFCE；待停止/
+  只读 remount、音频和完整回归后再决定是否并入 main。
 - 产物：`build/app-kernel-artifacts/linux-bionic`（SHA256 `acf09ec7...`），
   `stub_exe_bionic` `e0806b97...`，内核版本 `7.3.1-gfa4240d7fab0`。
 - 保留 HOST_VISIBLE、VT/console 共存、SMP、4 KiB 页、DRM/virtio-gpu；未移植
@@ -425,7 +426,8 @@ VT=y 版本的正常 `/um-init` 启动没有 fd:1 console 输出：`linux-um-bio
 > **历史记录（GUI 阶段之前）。** 下列“后续 boot 验证计划”和“未完成项”中的
 > GUI/VT 条目已被 [gui-display-bringup.md](gui-display-bringup.md) 与
 > [android-shell-integration.md](android-shell-integration.md) 更新：VT 共存、
-> LightDM/XFCE、虚拟屏幕/scanout 已验证；App 外壳主机侧已完成、设备侧待验证；
+> LightDM/XFCE、虚拟屏幕/scanout 已验证；App 外壳已在设备上启动验证（见
+> android-shell-integration.md 第 12 节）；
 > 输入、WSI/vkcube 重测与 dma-buf 零拷贝仍待做。
 
 ## 后续 boot 验证计划

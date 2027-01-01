@@ -1,7 +1,7 @@
 # Android 独立 App 外壳（standalone app）接入报告
 
 > 日期：2027-01-01（Asia/Shanghai）
-> 范围：**仅主机侧（online）**。按本轮要求，未连接 ADB、未访问手机、未安装 APK、未做任何设备侧操作。设备验证见第 10 节 runbook。
+> 初始范围：**仅主机侧（online）**（报告完成时未连接 ADB、未访问手机、未安装 APK）；设备重连后的安装/启动验证见第 12 节。
 > 目标：采用上游 `abhishek-raj/uml-android` 的 standalone Android app 作为外壳，把本项目的 Linux 7.3.1 UML 内核、host-visible/Venus helper、Armbian XFCE guest 接进去。
 >
 > **整合更新（2027-01-01，lead）：** 主仓库已提交本报告与
@@ -10,6 +10,13 @@
 > submodule 指针仍为 `be0c251` / `9a59beb`。App 源与 APK 额外备份在
 > `/home/ltg/linuxonandroid-backups/app-shell/`（git bundle + SHA256SUMS）。
 > 报告内“未提交/未合并”描述为报告完成时状态。
+>
+> **设备验证更新（2027-01-01，lead）：** 已在手机上安装并按更新方式覆盖安装
+> （保留数据，未重新解压镜像）；Armbian XFCE 在 App 内启动，LightDM/Xorg、触摸
+> 输入、GPU helper（Venus/host-visible）和修复后的网络 helper 均正常。发现旧
+> 网络阶段 passt 缺 Android netlink 回退，已用 App 的 `build-passt.sh`（NDK r30）
+> 重编，并让 stage 默认使用 App-built passt；App 分支提交 `978061b`，最终 APK
+> SHA256 `abe6126c...`。详见第 12 节。
 
 ## 1. 实际完成阶段
 
@@ -18,9 +25,9 @@
 | 工具链 | **完成** | 解压 build-tools 36.1 / platform 36.1 到 `build/app-sdk`；NDK r30、JDK 25、`aapt2`/`d8`/`apksigner` 可用；未用 host apt |
 | 内核移植 | **完成（主机侧构建）** | 新分支 `um-arm64-app-shell`，提交 `fa4240d7fab0`，已推送 fork；内核 `7.3.1-gfa4240d7fab0`，bionic 产物已生成 |
 | helper 整合 | **完成（复用已有产物）** | 未改 `uml-gpu` 源码；App 内 `Gpu.java` 对 Linux guest 打开 `UML_GPU_VENUS`/`UML_GPU_HOST_VISIBLE`，打包 `virgl_render_server` |
-| App APK | **完成（静态检查）** | 本地分支 `um-arm64-app-shell`，提交 `49df02e22c39`；APK 已生成并通过 `aapt2`/`apksigner` 静态检查 |
-| Armbian guest | **主机侧完成，设备未验证** | canonical `armbian.ext4.gz` 导入 App 私有存储；setup guest 写入 `/uml-init`、LightDM 自动登录、libinput 输入配置；另生成主机侧预注入 ext4 供检查/后续设备测试 |
-| 设备验证 | **未做** | 本轮禁止 ADB/设备操作；第 10 节给完整 runbook |
+| App APK | **完成（静态检查 + 设备安装）** | 本地分支 `um-arm64-app-shell`；初始提交 `49df02e22c39`，passt/stage 修复提交 `978061b`；最终 APK 已安装/覆盖更新并通过 `aapt2`/`apksigner` 检查 |
+| Armbian guest | **设备启动验证** | canonical `armbian.ext4.gz` 已在设备上导入 App 私有存储（SHA256 匹配）并完成 setup；`/uml-init`、LightDM 自动登录和输入配置生效；主机侧预注入 ext4 仍保留供检查 |
+| 设备验证 | **启动阶段已通过** | 2027-01-01 在设备上完成安装/更新与启动；结果与剩余项见第 12 节 |
 
 ## 2. 来源、分支与工作树
 
@@ -32,7 +39,7 @@
 | helper 仓库 | `/home/ltg/linuxonandroid/uml-gpu`，`main` `9a59beb`，本轮**未改源码、未建新分支** |
 | 上游参考 checkout | `/home/ltg/linuxonandroid/uml-gpu/build/upstream/uml-android`，仍为 `cdcdfc9ecf186b6cae02a4975e429781590bc15d`，工作树干净 |
 | App 本地工作树 | `/home/ltg/linuxonandroid/build/app-shell`（主仓库 `build/` 被忽略） |
-| App 本地分支/提交 | `um-arm64-app-shell`，`49df02e22c39fdaa028decca6e622077a1d983cc`（仅本地；未推送、未创建 GitHub 仓库） |
+| App 本地分支/提交 | `um-arm64-app-shell`，`978061b01054696dc5479bd556a7fcab2f0a04e7`（初始整合 `49df02e` + passt/stage 修复；仅本地，未推送、未创建 GitHub 仓库） |
 | App 远端 | 克隆自本地参考 checkout，`origin` 是本地路径；**没有**向 App 上游推送 |
 | 主仓库整合（lead） | `config/um-arm64-app-shell.config` 与本文档已提交；submodule 指针未变（`be0c251` / `9a59beb`）；App 分支仅本地并已做 bundle 备份 |
 
@@ -124,7 +131,8 @@ bash linux-um-arm64/tools/um-arm64/harness/build-bionic.sh
 - 版本字符串：`7.3.1-gfa4240d7fab0`（从干净提交构建，无 `-dirty`）。
 - 构建日志：`build/app-kernel-artifacts/build-bionic-20270101T103803Z.log`，0 个 `error:`。
 - `nm`/字符串检查：`uml_display: shared framebuffer ready`、`UML touchscreen`、`uml-sound`、`uml_desktop`、`uml_ready_fd=`、`uml_audio_fd=` 均在。
-- 未做设备启动；因此 Xorg/libinput、LightDM、XFCE、ALSA 的运行时验证都留到第 10 节。
+- 主机侧构建时未做设备启动；设备启动验证见第 12 节（Xorg/libinput、LightDM、XFCE
+  已验证；ALSA 确认内核声卡注册，实际输出未测）。
 
 ## 5. helper、Venus 与 5 参数屏幕
 
@@ -137,7 +145,11 @@ bash linux-um-arm64/tools/um-arm64/harness/build-bionic.sh
 | `gpu_device` | `b54f60780b96fff3032278558971acae9b4d2d480d0720d2eb69a9b0b93f410f` |
 | `libvirglrenderer.so` | `5489b7c2cc12520a17884c3b4f6af7432777e63f6d513438bbc716d1a4e91ad6` |
 | `virgl_render_server` | `ef9d8dcd16b4f22706847e454cfc28a7caa69608a2d7cdfbdee0befc699ceb75` |
-| `passt`（本仓库预编译 bionic） | `8a80ac143dae1b203cfd49a4b574ec30a1091cec364702031b09ddd7fb00f118` |
+| `passt`（App 自建；设备验证时重建） | `2dec13a9c4dd01106ce747b22f0c591147aa60af2cda64171eb372b7da83ada1` |
+
+> 设备验证时发现最初打包的网络阶段 passt（`8a80ac14...`）缺 Android netlink
+> 回退，导致 App 停止 guest；已用 App 的 `build-passt.sh` 重建，见第 12 节。
+> `uml-gpu` helper 的 gpu_device/libvirglrenderer/render server 产物未变化。
 
 App 工作树内：
 
@@ -185,7 +197,7 @@ static Gpu start(Context context, File dir, boolean linux, int... screen) {
 
 ## 6. App 改动汇总
 
-提交 `49df02e22c39`（本地分支 `um-arm64-app-shell`）：
+提交 `49df02e22c39`（初始整合）与 `978061b`（passt/stage 修复；本地分支 `um-arm64-app-shell`）：
 
 | 文件 | 改动 |
 | --- | --- |
@@ -199,8 +211,9 @@ static Gpu start(Context context, File dir, boolean linux, int... screen) {
 | `app/gpu.c` | 修复 `virgl_start` 4 参数调用 |
 | `android/gpu_device.c`、`android/virgl.h` | 应用 venus/host-visible/virtual-screen 三个 helper patch |
 | `build-app.sh`、`build-virgl.sh`、`toolchain.sh` | stage/prebuilt、Venus+render server、NDK runtime 自动探测、新增 Armbian assets |
+| `build-passt.sh` | 用 App 的 NDK r30 重建带 Android netlink 回退的 passt（设备验证时修复） |
 | `scripts/armbian-guest/` | `uml-init`、`50-uml-app.conf`、`20-uml-touch.conf` |
-| `stage-uml-artifacts.sh`、`make-armbian-image.sh` | 主机侧 staging / 预注入镜像工具 |
+| `stage-uml-artifacts.sh`、`make-armbian-image.sh` | staging / 预注入镜像工具；passt 修复后 stage 默认使用 App 的 `build/passt/passt` |
 | `README-linuxonandroid.md`、`patches/` | 本地说明和 helper patch 副本 |
 
 App 的新默认系统是 **Armbian XFCE**（fresh install 的 `selected` 默认值改为 4）；已有安装若保存过 Android 选择，仍会保留该偏好。Android release 的选项未删除，但当前内核缺 Android 所需特性，不应作为本轮目标。
@@ -264,7 +277,7 @@ uml_desktop[=gpu] console=tty0
 - 输入设备由内核 `uml_desktop` 的 `UML touchscreen` 提供；App 的触摸事件通过共享输入队列 + `uml_input_fd` 到达该驱动。
 - 显示由 virtio-gpu（GPU 模式）或 `uml-desktop` DRM（Fast 模式）提供；KMS/modesetting 已在内核中启用。
 - 声音：内核 `uml_sound` 提供 ALSA 卡 `Phone`，通过 `uml_audio_fd` pipe 到 App 的 `Sound.java`（AudioTrack）；Armbian 里 PipeWire 存在。
-- 网络：App 仍启动 passt并传 `vec0`；Armbian 的 Netplan 把全部设备交给 NetworkManager，默认 DHCP；预期自动获取 `10.0.2.15/24` 与 DNS，但**未设备验证**。
+- 网络：App 启动 passt 并传 `vec0`；Armbian 的 Netplan 把全部设备交给 NetworkManager，默认 DHCP。设备上 passt 已收到 DHCP 请求并保持运行；guest 内 IP/DNS 终值未通过 shell 单独确认（第 12 节）。
 
 ### 7.5 主机侧预注入镜像（可选）
 
@@ -285,12 +298,12 @@ uml_desktop[=gpu] console=tty0
 | 项 | 值 |
 | --- | --- |
 | APK | `/home/ltg/linuxonandroid/build/app-shell/build/app/uml-android.apk` |
-| 大小 | 18,037,610 B |
-| SHA256 | `ebe4915823e109c5b9bf00f1eedee5a16799132beb970e9a9c7d33ca433ae6a5` |
+| 大小 | 15,194,986 B |
+| SHA256 | `abe6126c609fa611f490776ee9be8d8011cd030c36c842683bc8fa1fff8c7b85` |
 | 包名/版本 | `dev.rajab.umlapp`，`versionCode=24`，`versionName=0.24-linux` |
 | min/target SDK | 29 / 36 |
 | 签名 | `CN=Android Debug`，证书 SHA256 `99dfe01a9cfc9c3cc431c9ecfeb40cf69ddf8580428c675af9c868f954292eec`；`apksigner verify` 通过（v1=false、v2=false、v3=true） |
-| 构建日志 | `build/app-apk-build.log`（以 `rc=0` 结束） |
+| 构建日志 | `build/app-shell/build/update-passt-build.log`（最终重建，`rc=0`；初始日志 `build/app-apk-build.log`） |
 | 构建方式 | `stage-uml-artifacts.sh` → `build-app.sh`（跳过 `build-virgl.sh`，使用 staged helper） |
 
 APK 内嵌二进制与 staging 文件逐一比对一致：
@@ -300,7 +313,7 @@ lib/arm64-v8a/libvmlinux.so             acf09ec70fbbde572a970e2432c3ac2d04231a03
 lib/arm64-v8a/libuml-gpu-device.so      b54f60780b96fff3032278558971acae9b4d2d480d0720d2eb69a9b0b93f410f
 lib/arm64-v8a/libvirglrenderer.so       5489b7c2cc12520a17884c3b4f6af7432777e63f6d513438bbc716d1a4e91ad6
 lib/arm64-v8a/libvirgl_render_server.so  ef9d8dcd16b4f22706847e454cfc28a7caa69608a2d7cdfbdee0befc699ceb75
-lib/arm64-v8a/libpasst.so               8a80ac143dae1b203cfd49a4b574ec30a1091cec364702031b09ddd7fb00f118
+lib/arm64-v8a/libpasst.so               2dec13a9c4dd01106ce747b22f0c591147aa60af2cda64171eb372b7da83ada1
 ```
 
 APK `assets/` 中确认包含：
@@ -310,28 +323,28 @@ APK `assets/` 中确认包含：
 - `setup.cpio`（`strings` 可见 `armbian` overlay）
 - `licenses/`：COPYING-linux、GPL-2.0、Linux-syscall-note、COPYING-virglrenderer、COPYING-libepoxy、GPL-2.0-or-later、BSD-3-Clause 等
 
-检查命令：`aapt2 dump badging`、`unzip -l`、`unzip -p ... | sha256sum`、`apksigner verify --verbose --print-certs`。未安装 APK。
+检查命令：`aapt2 dump badging`、`unzip -l`、`unzip -p ... | sha256sum`、`apksigner verify --verbose --print-certs`。设备安装/更新与运行见第 12 节。
 
 ## 9. 已知风险 / 未完成项
 
-1. **没有设备验证**。内核、Xorg/libinput、LightDM/XFCE、ALSA、host-visible/Venus、render server 进程、setup overlay、Armbian 导入、停止/remount 全部待设备验证；本报告不声称它们已在手机上通过。
+1. **设备验证状态**：启动阶段已验证（安装/更新、setup overlay、Armbian 导入、内核启动、LightDM/Xorg/XFCE、触摸输入、GPU helper、网络 helper；见第 12 节）。仍需验证：停止流程与只读 remount、音频输出、停止/重启循环、长期负载，以及 App 内 `glxinfo`/`vulkaninfo`/Xorg 日志取证（App 不转发键盘）。
 2. **Android guest 未支持**：本内核没有 `USERFAULTFD`、`BPF_JIT`、ashmem 等 Android 专用补丁。App 保留 Android 选项仅为了不破坏上游 UI/代码路径；当前不应使用。图标/文字已标注 “needs Android kernel support”。
 3. **App 许可不明确**：见第 11 节，暂不对外分发。
-4. **setup overlay 未在 UML 中运行**：主机侧用 `debugfs` 验证了文件；设备侧 `setup.c` 的 `armbian` 分支和符号链接待验证。
-5. **Xorg 输入枚举**：`UML touchscreen` 是 faux device 下的 input device，libinput 是否能正确给它打 `ID_INPUT_TOUCHSCREEN` 并映射 480×800 待验证；已加 `MatchProduct` 配置作为保底。
-6. **LightDM 自动登录**：canonical 镜像默认没有启用 display-manager，也没有 autologin 配置；overlay 已启用。之前 GUI 阶段在只读 rootfs 上用临时配置验证过 LightDM/Xorg/XFCE，但 App 路径使用可写 root + 安装的 LightDM 配置，仍需设备验证。
-7. **声音**：ALSA 卡 `Phone` 已编译进内核；Armbian 的 PipeWire 与 App 的 AudioTrack 链路未验证。
-8. **网络**：Armbian Netplan/NetworkManager 默认 DHCP + App passt 理论可行，未验证。
-9. **render server 的 Android 执行约束**：`libvirgl_render_server.so` 由 helper 从 `nativeLibraryDir` 启动；与现有 `libvmlinux.so` 相同的执行/SELinux 前提，但尚未在设备上验证。若失败，App 的 Graphics 只能走 Fast/无 GPU 路径。
+4. **setup overlay 已在设备上运行**：host 侧用 `debugfs` 验证过文件；设备上 App 导入后生成了 8 GiB `root.img`，`/uml-init`、LightDM 自动登录和 `display-manager.service` 生效（`viewer connected`、`RUNNING`）。
+5. **Xorg 输入**：设备上触摸已能操作 Applications 菜单、Terminal 和 Thunar；`UML touchscreen` 已注册（boot.log）。libinput 精确枚举日志未单独取证；`MatchProduct` 配置仍在。
+6. **LightDM 自动登录**：已在设备上验证 LightDM 自动登录并启动 XFCE（boot.log 中 LightDM started、`viewer connected`；UmlGuest `RUNNING`）。
+7. **声音**：ALSA 卡 `Phone` 已在设备内核中注册；实际音频输出（PipeWire → App AudioTrack）尚未单独验证。
+8. **网络**：最初网络阶段的旧 passt 缺 Android netlink 回退，首次启动时 App 因 helper 退出而停止 guest；改用 App 自建 passt 后 helper 保持运行并收到 DHCP 请求（第 12 节）。guest 内 IP/DNS/ping 终值未通过 shell 单独确认。
+9. **render server 的 Android 执行约束**：已在设备上验证 `libvirgl_render_server.so` 从 `nativeLibraryDir` 启动并存活（gpu.log `SLAVE_REQ_CHANNEL_READY=1`）；未再走 Fast 回退。
 10. **App 内部分日志**：APK 未设置 `debuggable`，`run-as` 不可用；设备检查需要 root（本机设备为 rooted/KernelSU）或只依赖 `logcat`/UI。
-11. **`uml-init` 的 300 s 失败标记**：XFCE 启动过慢时会误判失败；可在设备测试后调整。
+11. **`uml-init` 的 300 s 失败标记**：本次设备启动约 7 秒到达 `viewer connected`；仍保留 300 s 兜底，启动过慢时可能误判。
 12. **主机预注入镜像与 App 导入源不同**：App 的 SHA256 校验针对 canonical `.gz`（`397c97c5...`）；预注入 ext4 的 SHA 会因 debugfs 写入时间等原因变化，不能直接当 App 导入源。
 13. **构建可重复性**：内核使用固定 `KBUILD_BUILD_TIMESTAMP`，但项目此前已记录内核二进制不保证字节级可重现；APK 构建也依赖工具链版本和 debug keystore。
-14. **App 分支留存**：App 分支只存在本地（无远端，未推送），已额外备份为 `/home/ltg/linuxonandroid-backups/app-shell/uml-android-app-shell-49df02e.bundle`；如要长期保存需要用户提供私有远端。app-shell 内核分支已推 fork，待设备验证后再决定是否并入 `um-arm64` main。
+14. **App 分支留存**：App 分支只存在本地（无远端，未推送），当前提交 `978061b`，已备份为 `/home/ltg/linuxonandroid-backups/app-shell/uml-android-app-shell-978061b.bundle`（APK 同步更新）；如要长期保存需要用户提供私有远端。app-shell 内核分支 `fa4240d` 已推 fork，设备启动已验证，待完整回归后再决定是否并入 `um-arm64` main。
 
 ## 10. 设备重连后的 ADB 测试 runbook
 
-> 本节只是 runbook，**本轮没有执行**。执行前确认已重新连接设备并为测试机；所有命令会改动设备数据。
+> 本节只是 runbook，**初始报告时没有执行**；2027-01-01 设备重连后已执行安装、导入和启动等部分，结果见第 12 节。执行前确认已重新连接设备并为测试机；所有命令会改动设备数据。
 
 ### 10.1 前置
 
@@ -460,7 +473,7 @@ Reset/Remove 只动 App 私有目录 `.../files/armbian`；不会碰 `rootfs/arm
 
 ### 10.8 SELinux / untrusted_app 注意
 
-- App 运行在 `untrusted_app` 域，不要求 root；它执行 `nativeLibraryDir` 里的 `libvmlinux.so`、`libuml-gpu-device.so`、`libvirglrenderer.so`、`libvirgl_render_server.so`、`libpasst.so`（都是 `lib*.so` 形式，manifest `extractNativeLibs=true` 保证被解压）。这与上游 App 原有的执行模型一致，但 render server 是新增可执行文件，设备上需确认 SELinux/链接器不拦。
+- App 运行在 `untrusted_app` 域，不要求 root；它执行 `nativeLibraryDir` 里的 `libvmlinux.so`、`libuml-gpu-device.so`、`libvirglrenderer.so`、`libvirgl_render_server.so`、`libpasst.so`（都是 `lib*.so` 形式，manifest `extractNativeLibs=true` 保证被解压）。设备上这些进程均已启动；SELinux 只有预期的 netlink 拒绝（passt 已回退继续），render server 未见执行阻断（第 12 节）。
 - App 的外部文件目录使用 scoped storage；`adb push` 到 `Android/data/dev.rajab.umlapp/files/` 在测试机上应可用。
 - 私有目录日志需要 root（`su`）或只依赖 `logcat`；APK 未设为 debuggable，`run-as` 不可用。
 - 不需要为 App 授予 root；root 仅用于测试取证。若 `adb shell` 没有 `su`，改用 App UI + `logcat`，或临时在开发机签名带 `debuggable` 的测试包（不在本轮范围）。
@@ -472,3 +485,37 @@ Reset/Remove 只动 App 私有目录 `.../files/armbian`；不会碰 `rootfs/arm
 - 本轮对 App 代码做了修改并打包了 APK。APK 内含 kernel（GPL-2.0-only + syscall exception）、virglrenderer（MIT）、libepoxy（MIT）、passt（GPL-2.0-or-later / BSD-3-Clause）以及 App/helper 代码及许可文本。App/helper 的许可状态未澄清。
 - **结论**：当前 App 工作树、APK 和预注入镜像只用于本地开发/测试，**不对外发布 APK、不推送 App 分支、不创建公开仓库**。若后续要公开分发，需要先向 App 上游确认 App Java/C 的许可证，或把 App 外壳替换为许可清晰的实现；同时保留并随附现有 GPL/MIT/BSD 许可文本和对应源码。
 - 内核改动应继续以 GPL-2.0-only（+ Linux syscall exception）提供；helper 的新增 patch 在 `uml-gpu/patches/README.md` 中注明为 MIT，但 base helper 文件仍延续上游 App 的许可不确定性。
+
+## 12. 设备验证记录（2027-01-01）
+
+> 设备：Android 17 / `byron` / SM8850，KernelSU root；ADB serial `595c95a1`；`/data` 约 241 GiB 可用。
+> 结论：**安装、导入、启动与桌面验证通过**；停止/只读 remount、音频和长期负载仍待测。
+> 验证结束时 guest 仍在运行（未执行停止流程）。
+
+### 12.1 安装与导入
+
+- 初始 APK（`ebe49158...`）安装成功；设备上原本没有 `dev.rajab.umlapp`，无签名冲突；授予 `POST_NOTIFICATIONS`。
+- 将 canonical `armbian.ext4.gz`（2,153,363,061 B，SHA256 `397c97c5...`）推到 `/sdcard/Android/data/dev.rajab.umlapp/files/armbian.ext4.gz`，设备侧 SHA256 一致。
+- App 内 `Set up Armbian XFCE → Import`：校验、解压 100%，成功生成 8.0 GiB `/data/data/dev.rajab.umlapp/files/armbian/root.img`、`setup.cpio`、`version`（`bc0f2b69488619fd`）。
+
+### 12.2 首次启动失败与 passt 修复
+
+- 首次 Start 时内核和 GPU helper 已启动，但 App 立即 `STOPPING`；`network.log` 为 `Failed to get netlink socket`，`UmlGuest` 报 `Network helper exited with status 1`。原因是 `stage-uml-artifacts.sh` 使用了网络阶段的旧 `passt`（`8a80ac14...`，缺 Android `untrusted_app` 的 netlink 回退），而 App 的 `build-passt.sh` 对应补丁已能在 netlink 被拒绝时继续。
+- 修复：用 NDK r30 执行 App 的 `build-passt.sh`，得到新 passt SHA256 `2dec13a9...`；`stage-uml-artifacts.sh` 改为默认使用 App 的 `build/passt/passt`；重新 stage 并打包 APK。App 提交 `978061b`。
+- 新 APK：15,194,986 B，SHA256 `abe6126c...`，同一 debug 证书；`adb install -r` 覆盖更新成功（versionCode 24 / `0.24-linux`），`root.img`、外部镜像和 App 数据全部保留，**没有重新解压镜像**。
+
+### 12.3 启动与运行证据
+
+- `UmlGuest`：`using 1536 MB and 4 cores, graphics GPU` → `persistent /data mounted` → `Starting XFCE` → `RUNNING`（约 8 秒）。
+- `boot.log`：`UML touchscreen`、`ALSA device list: #0: The phone's sound, through the UML app`、`Started lightdm.service`、`viewer connected`；`grep -c 'failed:' = 0`。
+- `gpu.log`：`Venus enabled, render server .../libvirgl_render_server.so`、`Host-visible region enabled, size 1073741824`、`GPU ready`、`SLAVE_REQ_CHANNEL_READY=1`。
+- `network.log`：`netlink unavailable, continuing without interface discovery`、`PASST_RAW_L2 set...`、`DHCP: request ...`；`libpasst.so` 进程持续存活。
+- Android 进程：`libpasst.so`、`libuml-gpu-device.so`、`libvirgl_render_server.so`、`libvmlinux.so` 均在运行。
+- 画面/输入：手机端 `ScreenActivity` 显示 480×800 guest 画面；截图可见 Armbian XFCE 面板（Applications、时间、`UML desktop user`）。触摸点击打开 Applications 菜单、Terminal Emulator、File Manager/Thunar，并在 Thunar 中导航到 `/`。由此确认触摸输入链路可用。
+- 未完成：App 不转发键盘，rootfs 也没有 on-screen keyboard，所以没有在 guest 内执行 `glxinfo`/`vulkaninfo`/`aplay`，也没有独立读取 guest 的 Xorg log；Xorg glamor 的 GPU 证据此前由 `--gui` 阶段在相同 helper/内核路径上验证（[gui-display-bringup.md](gui-display-bringup.md)），本轮 App 内只确认 helper/渲染进程、内核 DRM 与桌面画面。停止/只读 remount、音频输出、停止/重启循环、长期负载未测。
+
+### 12.4 留存文件
+
+- 主机日志/截图：`uml-gpu/build/app-shell-device/`（`boot-running.log`、`gpu-running.log`、`network-running.log`、`host-screen-1.png`、`host-screen-menu2.png`、`host-screen-terminal.png`、`logcat-retry.txt`）。
+- App 源码：`build/app-shell`，分支 `um-arm64-app-shell`，提交 `978061b`；备份 `/home/ltg/linuxonandroid-backups/app-shell/`（bundle + APK + SHA256SUMS）。
+- 最终 APK：`build/app-shell/build/app/uml-android.apk`，SHA256 `abe6126c...`。

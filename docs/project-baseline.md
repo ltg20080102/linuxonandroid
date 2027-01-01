@@ -22,9 +22,9 @@
 | VirGL GLES | **headless 已验证**：guest `/dev/dri/card0`/`renderD128`，`GL_RENDERER=virgl (Adreno 840)`，绘制/像素回读通过；详见 [host-gpu-virgl.md](host-gpu-virgl.md) |
 | Venus / HOST_VISIBLE | **标准路径已实现并验证**：`um-arm64` 含 host-visible transport，`uml-gpu` helper 含 host-visible/Venus；guest `Virtio-GPU Venus (Adreno 840)`，headless compute/读回通过；详见 [virtio-uml-host-visible.md](virtio-uml-host-visible.md) |
 | GUI 显示 | **已实现并验证**：VT=y 内核 `be0c251` 解决 VT/UML stdio console 共存；helper `9a59beb` 虚拟屏幕/scanout/EDID；KMS + `/dev/fb0`；LightDM 自动登录 Xorg modesetting + XFCE；host-visible compute 与 GLES 回归 PASS；详见 [gui-display-bringup.md](gui-display-bringup.md) |
-| Android App 外壳 | **主机侧完成，设备未验证**：采用上游 `abhishek-raj/uml-android` standalone app；内核分支 `um-arm64-app-shell`（`fa4240d`，已推 fork、未并入 main）、helper 复用 `9a59beb`、Armbian guest overlay 与 debug 签名 APK（`0.24-linux`）已构建；设备测试待重连；详见 [android-shell-integration.md](android-shell-integration.md) |
+| Android App 外壳 | **已在设备上安装并启动验证**：上游 `abhishek-raj/uml-android` standalone app；debug 签名 APK 已在手机安装/覆盖更新（保留 8 GiB `root.img`，未重新导入）；App 内 Armbian XFCE、LightDM/Xorg、触摸输入、GPU helper（Venus/host-visible）与修复后的网络 helper 均正常；停止/只读 remount、音频、长期负载待测；内核分支 `um-arm64-app-shell`（`fa4240d`）仍未并入 main；详见 [android-shell-integration.md](android-shell-integration.md) |
 | 高性能共享内存 | Host root daemon 通过 `AHardwareBuffer` / dma-buf 导入 EGL/Vulkan，再经 virtio-gpu 共享；目标零拷贝 scanout |
-| 当前阻塞 | **Android App 外壳设备验证**（5 参数共享屏幕、`uml_input`、SELinux/untrusted_app、音频、render server 执行、Armbian 导入）、WSI/vkcube 重测、image/WSI 与 dma-buf 零拷贝（host 缺 `VK_EXT_image_drm_format_modifier`）、`VIRTIO_INPUT`/USB HID 输入选择、通用 vhost-user hostmem、关机 double-unplug 修复、长期负载/性能；headless Venus 与 XFCE 显示已通 |
+| 当前阻塞 | **Android App 外壳的停止/只读 remount、音频、长期负载与完整回归**、WSI/vkcube 重测、image/WSI 与 dma-buf 零拷贝（host 缺 `VK_EXT_image_drm_format_modifier`）、`VIRTIO_INPUT`/USB HID 输入选择、通用 vhost-user hostmem、关机 double-unplug 修复；headless Venus、XFCE 显示与 App 内启动已通 |
 
 ## 2. 项目目标与约束
 
@@ -305,7 +305,7 @@ Host root daemon
 6. **SELinux 与 root helper**：SELinux 为 Enforcing，root helper 访问 vendor GPU/文件描述符传递需做实际验证。
 7. **内核版本更新**：7.3.1 是当前选定基线；若需要 7.3.x 后续稳定补丁，可在 GPU/SMP 基线稳定后继续合并。
 8. **Turnip native context**：仅为后续性能路线，当前不投入主线实现。
-9. **Android App 外壳与输入未验证**：主机侧已完成 App 内核分支（`um-arm64-app-shell`）、APK 与 Armbian guest overlay；设备侧 5 参数共享屏幕、`uml_input`、SELinux/zygote 上下文、音频、render server 执行与 Armbian 导入均待验证。通用 `VIRTIO_INPUT`/USB HID 也未启用；GUI 目前通过 helper 虚拟屏幕验证。
+9. **Android App 外壳剩余项**：设备上已安装并启动 Armbian XFCE（LightDM/Xorg、触摸输入、GPU helper、网络 helper 通过）；仍需验证停止流程与只读 remount、音频输出、停止/重启循环和长期负载。App 只转发触摸与 Home/Recents/Back/Wake，没有硬件键盘或屏幕键盘；通用 `VIRTIO_INPUT`/USB HID 仍未启用。
 
 ## 9. 下一步工作清单
 
@@ -320,6 +320,7 @@ Host root daemon
 - [x] 为 GPU 内核补 DRM/FB/virtio-gpu（VT=n 基线，保证 console）。
 - [x] 解决 GUI 显示所需的 VT 或 KMS/Wayland，启用 LightDM 并实际启动/验证 XFCE（VT=y 内核 `be0c251` + 虚拟屏幕 helper `9a59beb`；`--gui` 74 PASS）。
 - [x] 集成上游 standalone app 外壳（仅主机侧）：移植 `uml_display`/`uml_desktop`/`uml_sound`/`UML_RAM_MEMFD` 到 `um-arm64-app-shell`（`fa4240d`），复用 Venus/host-visible helper，打包 Armbian guest overlay 与 APK（`0.24-linux`）。
+- [x] 在设备上安装/覆盖更新 App 外壳并启动 Armbian XFCE：4 CPU、1536 MB、GPU helper（Venus/host-visible）、LightDM/Xorg/XFCE、触摸输入；修复 App 旧 passt 的 netlink 失败（新 APK `abe6126c...`，更新安装保留镜像）。
 - [x] 移植 abhishek GPU host bridge（`android/gpu_device.c`）到 7.3.1；headless VirGL GLES 已验证。
 - [x] 使用自研 GLES 探针验证 GLES（未跑 glmark2）。
 - [x] 在 host 验证 Venus Vulkan 扩展；构建 host virglrenderer Venus 后端并提交 host helper（Venus 模式）。
@@ -327,7 +328,7 @@ Host root daemon
 - [x] 使用 Armbian 自带 Mesa 27 的 Venus ICD，通过标准 `HOST_VISIBLE` 完成 `vkCreateDevice` 与 compute 读回。
 - [ ] 使用 `vkcube`/Zink 运行非 compute 的 Vulkan/OpenGL 测试（`vkcube` 已在 rootfs；GUI 显示已通但 vkcube/WSI 本轮未重测；见 [vkcube-wsi.md](vkcube-wsi.md) 与 [gui-display-bringup.md](gui-display-bringup.md)）。
 - [ ] 启用 guest 输入（`VIRTIO_INPUT` 或 USB HID），验证 Xorg/XFCE 键盘鼠标。
-- [ ] 验证 Android app 5 参数共享屏幕、`uml_input`、zygote/SELinux、音频与 App 内 GPU helper（主机侧 APK 已构建，设备验证待重连；见 [android-shell-integration.md](android-shell-integration.md)）。
+- [ ] 验证 App 外壳剩余项：停止流程与只读 remount、音频输出、停止/重启循环、长期负载，以及 App 内 `glxinfo`/`vulkaninfo` 证据（App 无键盘转发；见 [android-shell-integration.md](android-shell-integration.md) 第 12 节）。
 - [ ] 实现 `AHardwareBuffer`/dma-buf 导入与 fence 同步。
 - [ ] 实现 direct scanout，移除逐帧回读。
 - [ ] 记录性能数据；如达到瓶颈，再启动 Turnip native context 评估。

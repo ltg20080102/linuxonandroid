@@ -33,10 +33,12 @@ root filesystem.
 - GUI display: **verified** — VT=y GUI kernel + host virtual scanout; KMS/EDID,
   `/dev/fb0`, LightDM autologin Xorg modesetting (GPU glamor on virgl/Adreno 840)
   and XFCE. See [gui-display-bringup.md](docs/gui-display-bringup.md).
-- Android app shell: host-side integration **built, not yet device-verified** —
-  upstream `uml-android` standalone app with the app-shell kernel branch, the
-  Venus/host-visible helper and an Armbian XFCE guest. The APK is debug-signed
-  and local-only (App code has no top-level LICENSE). See
+- Android app shell: **boot-verified on the phone** — the upstream standalone
+  app runs the app-shell kernel with the Venus/host-visible helper and boots
+  Armbian XFCE (KMS/display, touch input, LightDM/XFCE). The passt netlink
+  fallback was fixed and the APK updated in place with data preserved. Audio,
+  clean stop/remount and long-run checks remain. The APK is debug-signed and
+  local-only (App code has no top-level LICENSE). See
   [android-shell-integration.md](docs/android-shell-integration.md).
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
   later optimization track.
