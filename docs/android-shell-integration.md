@@ -1,5 +1,10 @@
 # Android 独立 App 外壳（standalone app）接入报告
 
+> **工作区清理（2027-01-01）：** `build/armbian-guest/` 预注入镜像和旧内核编译
+> 目录已删除；App 主机侧仍保留 `build/app-shell` 源码、最终 APK 和
+> `rootfs/armbian` 基准。需要预注入镜像时可用 `make-armbian-image.sh` 重新
+> 生成；清单见 [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01（Asia/Shanghai）
 > 初始范围：**仅主机侧（online）**（报告完成时未连接 ADB、未访问手机、未安装 APK）；设备重连后的安装/启动验证见第 12 节。
 > 目标：采用上游 `abhishek-raj/uml-android` 的 standalone Android app 作为外壳，把本项目的 Linux 7.3.1 UML 内核、host-visible/Venus helper、Armbian XFCE guest 接进去。

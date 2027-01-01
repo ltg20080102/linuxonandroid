@@ -1,5 +1,9 @@
 # 主机 VirGL/GLES GPU helper 验证报告
 
+> **工作区清理（2027-01-01）：** 旧 `uml-gpu/build/build/` 编译目录已删除；
+> 当前 helper 基准产物在 `uml-gpu/build/gui/artifacts/`，见
+> [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01（Asia/Shanghai）  
 > 范围：只做 VirGL/GLES host GPU helper；未做 Venus、Turnip、Xorg/LightDM/XFCE、
 > 显示或输入；未修改 `linux-um-arm64` 源码，也未覆盖现有 VT=n / VT=y 内核。

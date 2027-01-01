@@ -1,5 +1,9 @@
 # virtio-uml 标准 HOST_VISIBLE 路径实现报告
 
+> **工作区清理（2027-01-01）：** 旧 host-visible 产物/构建目录
+> （`build/gpu-artifacts-hostvisible`、`uml-gpu/build/host-visible` 等）已删除；
+> 当前保留的基准见 [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01（Asia/Shanghai）
 > 范围：实现标准 `VIRTIO_GPU_F_HOST_VISIBLE` 路径（不是 guest Mesa shim、不是
 > guest-vram、不是 UDMABUF/LD_PRELOAD 绕行），让未修改的 guest Mesa 27 在 UML

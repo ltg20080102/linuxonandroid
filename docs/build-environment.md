@@ -1,5 +1,9 @@
 # 构建环境与工具链记录
 
+> **工作区清理（2027-01-01）：** 旧 `build/um-arm64-bionic/` 与
+> `build/bionic-artifacts/` 已删除；当前内核构建树/产物见
+> [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01  
 > 目标：在 x86_64 WSL 上交叉编译 Linux 7.3.1 ARM64 UML 内核
 

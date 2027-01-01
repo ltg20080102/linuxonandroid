@@ -49,9 +49,18 @@ Rootfs images, build outputs, the Android NDK, and local sysroots are not stored
 in this repository. They are large local artifacts or release assets with
 SHA256 checksums. See `docs/` for build and boot procedures.
 
+## Workspace baseline
+
+After the 2027-01-01 clean-up, the retained rootfs is the Armbian XFCE tree with
+its raw image and App-import image under `rootfs/armbian/`; old rootfs
+candidates, compile trees, old libraries and test images were removed. Retained
+artifacts, hashes and the clean-up list are in
+[workspace-baseline.md](docs/workspace-baseline.md).
+
 ## Documentation
 
 - [Project baseline](docs/project-baseline.md)
+- [Workspace baseline and clean-up](docs/workspace-baseline.md)
 - [Build environment](docs/build-environment.md)
 - [Boot bring-up](docs/boot-bringup.md)
 - [Armbian GUI rootfs](docs/armbian-gui-rootfs.md)

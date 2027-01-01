@@ -1,5 +1,11 @@
 # Armbian XFCE 图形 rootfs（UML 适配）
 
+> **工作区清理（2027-01-01）：** `rootfs/candidates/` 与 `rootfs/armbian/work/`
+> 已删除；保留的基准是 `rootfs/armbian/root/`、`armbian.ext4`、
+> `armbian.ext4.gz` 和 `root.manifest`。完整重建 rootfs 前需重新下载官方
+> Armbian 镜像并恢复 `rootfs/candidates/` 源路径；清单见
+> [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01（Asia/Shanghai）  
 > 目标：把已选定的 Armbian 26.11.11 XFCE（Banana Pi M5，Ubuntu 26.04 base）改造成可由本项目的 bionic ARM64 UML 内核启动的正式图形 rootfs。  
 > 状态：**文件树与 8 GiB ext4 镜像已生成，`/um-init` 4 vCPU 启动 gate 通过；图形环境已安装，但尚未看到图形界面**。当前 7.3.1 UML 内核没有 `CONFIG_DRM`/`CONFIG_FB`/`CONFIG_VT`，本阶段不做 GPU 移植。

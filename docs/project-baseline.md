@@ -1,5 +1,10 @@
 # LinuxOnAndroid 项目基线
 
+> **工作区基准（2027-01-01 清理后）：** 只保留 Armbian rootfs 文件树与镜像
+> （含 App 导入 gz）以及当前内核/helper/App 基准产物；旧候选 rootfs、编译树
+> 和测试镜像已清理。保留路径、哈希和历史路径说明见
+> [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01（Asia/Shanghai）  
 > 状态：工作基线，随验证结果更新  
 > 目标：在已 root 的 ARM64 Android 手机上，用 UML（User-Mode Linux）运行 Linux guest，并实现 GPU 3D 加速与 dma-buf 高性能通路。

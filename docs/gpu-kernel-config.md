@@ -1,5 +1,12 @@
 # GPU/显示内核配置（um-arm64-bionic-gpu）
 
+> **工作区清理（2027-01-01）：** 旧 `build/gpu-artifacts`、
+> `build/gpu-artifacts-hostvisible`、`build/gui-artifacts-repro` 和旧 O= 目录
+> 已删除；保留 `build/gpu-artifacts-vtoff`、`build/gui-artifacts`、
+> `build/app-kernel-artifacts`、当前两个 O= 树
+> （`um-arm64-bionic-gui`、`um-arm64-bionic-app`）与工具链。清单见
+> [workspace-baseline.md](workspace-baseline.md)。
+
 > **后续更新（2027-01-01）：** GUI 阶段已解决 VT 与 UML stdio console 冲突
 > （`um-arm64` `be0c251`：VT 启用时 UML console 使用动态 major 0 / `umltty`，VT 保留
 > tty major 4）。GUI/VT=y 内核产物为 `build/gui-artifacts/linux-bionic`

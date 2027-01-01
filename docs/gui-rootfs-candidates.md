@@ -1,5 +1,9 @@
 # ARM64 Linux 图形 rootfs 候选调研
 
+> **工作区清理（2027-01-01）：** `rootfs/debian13/` 与
+> `rootfs/candidates/` 已删除；本文保留为历史调研，当前基准见
+> [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01（Asia/Shanghai）  
 > 范围：只做调研、下载与镜像内容检查。未连接 ADB/手机，未启动 GPU，未使用 apt/apt-get，未修改内核、现有 rootfs 或现有配置。  
 > 重要：本文所有“可启动/可显示”均指镜像内容与理论路径，**尚未在 UML 中启动验证**。

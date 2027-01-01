@@ -1,5 +1,8 @@
 # 启动验证：Alpine 最小 rootfs
 
+> **工作区清理（2027-01-01）：** `rootfs/alpine/` 和旧 bionic 构建产物已删除；
+> 当前 rootfs 基准为 Armbian，见 [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01  
 > 目标：先证明 7.3.1 ARM64 UML 能实际引导到 Linux 用户态，再进入桌面/GPU rootfs
 >

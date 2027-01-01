@@ -48,6 +48,10 @@ IMAGE=$DIST/armbian.ext4
 IMAGE_GZ=$IMAGE.gz
 SIZE_MIB=${SIZE_MIB:-8192}
 
+# NOTE (2027-01-01 cleanup): rootfs/candidates was removed. The baseline
+# rootfs/armbian/root, manifest and images remain usable; to rebuild from the
+# official image again, restore the official .xz/.sha in candidates/downloads
+# and let this script recreate work/armbian/root.part.
 SRC_XZ=rootfs/candidates/downloads/Armbian_26.11.11_Bananapim5_resolute_current_7.3.11_xfce_desktop.img.xz
 SRC_SHA=$SRC_XZ.sha
 PART=rootfs/candidates/work/armbian/root.part

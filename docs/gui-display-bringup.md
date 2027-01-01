@@ -1,5 +1,9 @@
 # GUI 显示阶段（display/scanout → KMS → LightDM/XFCE）报告
 
+> **工作区清理（2027-01-01）：** 旧 GUI 测试帧目录（`device-test-gui-1..6`）
+> 和旧 repro/headless 产物已删除；最终证据 `device-test-gui-final` 与当前
+> 内核/helper 基准仍保留，见 [workspace-baseline.md](workspace-baseline.md)。
+
 > 日期：2027-01-01（Asia/Shanghai）
 > 范围：host helper 的虚拟屏幕/scanout/EDID、guest KMS 与 `/dev/fb0`、VT 与 UML
 > stdio console 共存、LightDM 自动登录 Xorg modesetting + XFCE、真实帧证据。
