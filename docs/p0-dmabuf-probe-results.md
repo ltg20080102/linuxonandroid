@@ -6,6 +6,13 @@
 > runner 行为。
 > 说明：本文只使用本轮实际设备运行和当前仍保留的基线产物；所有原始日志路径见
 > 第 8 节。
+>
+> **后续更新（2027-01-01，lead）：** 本报告第 2.5/7.3 节把“App 进程分配
+> AHB → helper 接收并导入”列为待验证；该链路已在随后的 AHB 显示路径中于
+> `untrusted_app` 的 App→helper 进程对之间验证通过（`AHB_READY=1`、
+> `AHB_BLIT shown=4 fmt=1`、`presentAhb first frame ok`），详见
+> [ahb-display-path.md](ahb-display-path.md)。第 8 节的“未提交”状态也已由
+> `uml-gpu` 提交 `d5ef3d9` 与主仓库提交 `6beb7fc` 取代。
 
 ## 0. 结论摘要
 
@@ -607,7 +614,11 @@ dma-buf：
 
 ## 8. 变更文件与日志
 
-### 8.1 新增 / 修改的工作树文件（未提交）
+### 8.1 新增 / 修改的工作树文件（已提交）
+
+> 提交状态更新：上述 `uml-gpu` 探针/runner 改动已提交并推送为
+> `uml-gpu` `d5ef3d9`；本报告与主仓库文档已提交为 `6beb7fc`；App 侧 AHB
+> 改动为本地提交 `84b9d7f`（无远端）。
 
 新增：
 
