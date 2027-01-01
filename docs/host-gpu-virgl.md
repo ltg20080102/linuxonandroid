@@ -3,6 +3,13 @@
 > 日期：2027-01-01（Asia/Shanghai）  
 > 范围：只做 VirGL/GLES host GPU helper；未做 Venus、Turnip、Xorg/LightDM/XFCE、
 > 显示或输入；未修改 `linux-um-arm64` 源码，也未覆盖现有 VT=n / VT=y 内核。
+>
+> **后续更新（2027-01-01）：** 同一仓库的 helper 已在 VirGL 阶段之后增加 Venus
+> host 支持（`patches/uml-android-venus.patch`，virglrenderer 以
+> `-Dvenus=true -Dvulkan-dload=true` 构建并附带 render server）。当前产物哈希、
+> host Adreno Vulkan 扩展实测和 guest Venus 的内核阻塞见
+> [host-gpu-venus.md](host-gpu-venus.md) 与 `uml-gpu/README.md`。本文保留
+> VirGL/GLES 阶段记录；GLES 路径已在 Venus 构建下再次回归通过。
 
 ## 1. 结论摘要
 

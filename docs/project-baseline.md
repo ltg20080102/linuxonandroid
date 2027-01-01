@@ -14,14 +14,15 @@
 | 构建状态 | 7.3.1 已用 apt clang 21 + 本地 aarch64 glibc sysroot 编译通过；静态 glibc 冒烟程序已在手机 adb shell 执行 |
 | Android NDK | `/home/ltg/android/ndk/android-ndk-r30`（r30）；bionic 4 KiB + SMP 内核已编译并在手机 4 vCPU 启动 |
 | 启动状态 | 7.3.1 + Alpine 最小 rootfs 已启动，输出 `UMARM_BOOT_OK`；SMP 需显式 `seccomp=on`，`ncpus=2/4` 已验证 |
-| 图形 rootfs | Armbian 26.11.11 XFCE（Ubuntu 26.04）文件树 + 8 GiB ext4 已就绪；`/um-init` 4 vCPU bionic gate 输出 `ARMBIAN_GUI_BOOT_OK`；GUI 显示未验证（内核无 DRM/FB/VT） |
+| 图形 rootfs | Armbian 26.11.11 XFCE（Ubuntu 26.04）文件树 + 8 GiB ext4 已就绪；`/um-init` 4 vCPU bionic gate 输出 `ARMBIAN_GUI_BOOT_OK`；GUI 显示未验证（GPU 内核为 VT=n，有 DRM/FB 但尚未启动显示栈） |
 | 3D 图形主线 | **virtio-gpu + virglrenderer + Venus**（Vulkan） |
 | OpenGL 路线 | 优先 **Zink over Venus**；VirGL 只用于首版 GLES 快速验证/兼容回退 |
 | gfxstream | **不采用** |
 | Turnip | 保留为第二阶段 native context 性能路线，不作为第一版 |
 | VirGL GLES | **headless 已验证**：guest `/dev/dri/card0`/`renderD128`，`GL_RENDERER=virgl (Adreno 840)`，绘制/像素回读通过；详见 [host-gpu-virgl.md](host-gpu-virgl.md) |
+| Venus host helper | **host 侧已实现并构建**：virglrenderer Venus + render server，blob/UUID/context-init/fence；guest 仍缺 virtio-uml 的 host-visible 共享内存区；详见 [host-gpu-venus.md](host-gpu-venus.md) |
 | 高性能共享内存 | Host root daemon 通过 `AHardwareBuffer` / dma-buf 导入 EGL/Vulkan，再经 virtio-gpu 共享；目标零拷贝 scanout |
-| 当前阻塞 | Venus 主机 Vulkan 扩展/协议实现、GUI 显示（VT=y console 共存或 KMS/Wayland）、dma-buf 零拷贝、关机 double-unplug 修复、SMP+GPU 联合负载 |
+| 当前阻塞 | virtio-uml 缺少 host-visible 共享内存区（guest Venus 报 `required kernel params (4 or 9) is missing`）、GUI 显示（VT=y console 共存或 KMS/Wayland）、dma-buf 零拷贝、关机 double-unplug 修复、SMP+GPU 联合负载 |
 
 ## 2. 项目目标与约束
 
@@ -277,24 +278,28 @@ Host root daemon
 - 允许 host helper 以稳定身份运行、接收和转发 dmabuf fd。
 - **注意**：root 不是性能来源；即使 uid=0，如果仍然走 CPU 回读，性能不会提升。
 
-### 7.4 当前 host bridge 的缺口
+### 7.4 当前 host bridge 与 guest 内核的缺口
 
-- 当前 abhishek `gpu_device.c` 的 feature 集以 `VIRTIO_GPU_F_VIRGL` 为主。
-- Venus 需要 context init、resource blob、host-visible 等 virtio-gpu 能力。
-- 首版 GPU 可以继续用 VirGL；第二阶段需要扩展 host bridge 或采用成熟的 Venus 后端实现。
+- host helper 已支持 VirGL 和 Venus：Venus 模式包含 resource blob、UUID、context-init、
+  per-context fence、render server；`uml-gpu` 已提交 `61ea557`。GLES 路径仍可用。
+- 剩余阻塞在 guest 内核：`virtio-uml` 的 config ops 没有 `get_shm_region`，`virtio_gpu` 的
+  `has_host_visible` 永远为 false；guest Mesa 需要 `VIRTGPU_PARAM_HOST_VISIBLE` 或 ChromeOS
+  的 `GUEST_VRAM` 之一。
+- 用户已选择实现标准 `HOST_VISIBLE` 路径，而不采用 guest Mesa shim / guest-vram 绕行；
+  还需补 virtio-uml 共享内存区、guest DRM 映射和 host helper 的 host-visible blob 映射。
 - 不能假设“打开 `/dev/dri/renderD128` 就拿到 Adreno GPU”；本机 GPU 路径是 KGSL + Android EGL/Vulkan。
 
 ## 8. 风险与待验证项
 
-1. **Host Vulkan Venus 扩展**：确认 `VK_EXT_external_memory_dma_buf`、`VK_EXT_image_drm_format_modifier`、`VK_EXT_queue_family_foreign` 是否可用。
+1. **Host Vulkan Venus 扩展**：已实测 Adreno 840 有 `VK_EXT_external_memory_dma_buf`、`VK_EXT_queue_family_foreign`、`VK_ANDROID_external_memory_android_hardware_buffer` 等；缺 `VK_EXT_image_drm_format_modifier`、`VK_EXT_external_memory_host`。`dma_buf` 本体可用，image modifier 的缺失可能影响 image/scanout。
 2. **SMP + GPU 联合负载**：2/4 vCPU 已单独启动验证；多核和 GPU host bridge 同时工作时的稳定性尚未验证。
 3. **Adreno 840 / Android 17 兼容性**：abhishek 的 host GPU 桥主要在其它 Android 设备和版本上验证；本机需要重新验证 EGL/Vulkan 初始化。
-4. **Host bridge 功能缺口**：现有代码只支持 VirGL；Venus 和 dma-buf direct scanout 需新增协议处理。
+4. **Host bridge 功能缺口**：host helper 已支持 Venus/blob/context-init/fence；剩余标准 `HOST_VISIBLE` 共享内存区、host-visible blob 映射和 dma-buf direct scanout 协议。
 5. **零拷贝 scanout**：从 `AHardwareBuffer` 到 guest scanout 的路径需要 host/guest 协议配合，不能只靠内核选项完成。
 6. **SELinux 与 root helper**：SELinux 为 Enforcing，root helper 访问 vendor GPU/文件描述符传递需做实际验证。
 7. **内核版本更新**：7.3.1 是当前选定基线；若需要 7.3.x 后续稳定补丁，可在 GPU/SMP 基线稳定后继续合并。
 8. **Turnip native context**：仅为后续性能路线，当前不投入主线实现。
-9. **图形显示未验证**：Armbian XFCE 用户态已装入 rootfs，但 7.3.1 UML 配置无 `CONFIG_DRM`/`CONFIG_FB`/`CONFIG_VT`；当前只能证明用户态和启动 gate，不能证明 Xorg/LightDM 能启动。
+9. **图形显示未验证**：Armbian XFCE 用户态已装入 rootfs，GPU 内核已有 DRM/FB（VT=n）；LightDM/Xorg/XFCE 的实际显示尚未验证，后续需解决 VT 冲突或走 KMS/Wayland 路线。
 
 ## 9. 下一步工作清单
 
@@ -303,13 +308,15 @@ Host root daemon
 - [x] 制作最小 Alpine rootfs，输出 `UMARM_BOOT_OK`。
 - [x] 使用 NDK r30 构建 bionic 版本，并在 adb shell 下以 4 vCPU 启动。
 - [ ] 验证 bionic 内核在普通 Android App 进程内运行。
-- [ ] 整理 GLES/Venus 所需 Kconfig 片段。
+- [x] 整理 GLES/Venus 所需 Kconfig 片段（`config/um-arm64-gpu.config`）。
 - [x] 验证 7.3.1 SMP/多 vCPU：2/4 vCPU（`seccomp=on`）启动通过。
 - [x] 构建 Armbian 26.11.11 XFCE 图形 rootfs（文件树 + 8 GiB ext4 + gzip），完成所有权校验与 `/um-init` 4 vCPU 启动 gate。
-- [ ] 为 UML 内核补 DRM/FB/VT 与 virtio-gpu，启用 LightDM 并实际启动/验证 GUI。
-- [ ] 移植 abhishek GPU host bridge（`android/gpu_device.c`、`build-virgl.sh`）到 7.3.1。
-- [ ] 使用 `glmark2-es2` 或等价程序验证 GLES。
-- [ ] 在 host 验证 Venus Vulkan 扩展；构建 host virglrenderer Venus 后端。
+- [x] 为 GPU 内核补 DRM/FB/virtio-gpu（VT=n 基线，保证 console）。
+- [ ] 解决 GUI 显示所需的 VT 或 KMS/Wayland，启用 LightDM 并实际启动/验证 XFCE。
+- [x] 移植 abhishek GPU host bridge（`android/gpu_device.c`）到 7.3.1；headless VirGL GLES 已验证。
+- [x] 使用自研 GLES 探针验证 GLES（未跑 glmark2）。
+- [x] 在 host 验证 Venus Vulkan 扩展；构建 host virglrenderer Venus 后端并提交 host helper（Venus 模式）。
+- [ ] 实现 virtio-uml 标准 `HOST_VISIBLE`（host-visible 共享内存区、guest DRM 映射、host helper blob 映射）。
 - [ ] 构建 guest Mesa（Venus + Zink），运行 `vkcube` 和 OpenGL 测试。
 - [ ] 实现 `AHardwareBuffer`/dma-buf 导入与 fence 同步。
 - [ ] 实现 direct scanout，移除逐帧回读。

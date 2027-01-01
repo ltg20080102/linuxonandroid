@@ -21,7 +21,11 @@ root filesystem.
 - Network: `umnet + passt` verified on Alpine and Armbian (DHCP, DNS, IPv4/IPv6).
 - GPU kernel configuration: compiled; VT=n boot baseline verified.
 - VirGL headless GPU: **verified** — guest sees virtio-gpu `/dev/dri`, draws with
-  `GL_RENDERER=virgl (Adreno 840)`. Venus/Vulkan and GUI display are next.
+  `GL_RENDERER=virgl (Adreno 840)`.
+- Venus host helper: implemented (virglrenderer Venus + render server,
+  blob/context-init/fence). Guest Vulkan still needs a host-visible shared memory
+  region in virtio-uml; standard `VIRTGPU_PARAM_HOST_VISIBLE` support is next, then
+  GUI display. See [host-gpu-venus.md](docs/host-gpu-venus.md).
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
   later optimization track.
 
@@ -38,6 +42,8 @@ SHA256 checksums. See `docs/` for build and boot procedures.
 - [Boot bring-up](docs/boot-bringup.md)
 - [Armbian GUI rootfs](docs/armbian-gui-rootfs.md)
 - [Networking](docs/networking-uml.md)
+- [VirGL GPU](docs/host-gpu-virgl.md)
+- [Venus host helper](docs/host-gpu-venus.md)
 - [GPU kernel configuration](docs/gpu-kernel-config.md)
 - [GUI rootfs candidates](docs/gui-rootfs-candidates.md)
 - [nolibc research](docs/nolibc-research.md)
