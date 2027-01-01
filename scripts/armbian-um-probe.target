@@ -1,0 +1,6 @@
+[Unit]
+Description=Armbian UML systemd boot probe target
+Documentation=file:///um-command.sh
+Requires=multi-user.target
+After=multi-user.target
+AllowIsolate=yes

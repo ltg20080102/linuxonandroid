@@ -1,0 +1,16 @@
+[Unit]
+Description=Armbian UML boot gate (runs only with armbian.uml_gate=1)
+Documentation=file:///um-command.sh
+ConditionKernelCommandLine=armbian.uml_gate=1
+Requires=multi-user.target
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/bin/sh /um-command.sh; rc=$?; printf "SYSTEMD_UM_GATE_RC=%s\n" "$rc"; systemctl poweroff -f >/dev/null 2>&1 || true; exit "$rc"'
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=90
+
+[Install]
+WantedBy=um-probe.target

@@ -1,0 +1,11 @@
+# Large local-only artifacts
+/build/
+/rootfs/
+
+# Component checkouts (tracked as submodules when initialized)
+/uml-net/
+/uml-gpu/
+
+# Python bytecode
+__pycache__/
+*.pyc

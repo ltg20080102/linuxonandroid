@@ -1,0 +1,12 @@
+# /etc/fstab for the Armbian 26.11.11 XFCE UML rootfs.
+#
+# The Armbian image references its root filesystem by UUID.  When ubd0 is a
+# standalone ext4 image mounted as /dev/ubda there is no partition table and no
+# second partition, so the fstab root entry must use the UML block device.
+# The original Armbian fstab is preserved in the image as
+# /etc/fstab.armbian-orig.
+#
+# Armbian's fstab has no /boot/firmware, /boot or PARTUUID entries.  The only
+# other mount is tmpfs /tmp, which stays.
+/dev/ubda  /    ext4  rw,errors=remount-ro  0 1
+tmpfs      /tmp tmpfs defaults,nosuid,nodev  0 0

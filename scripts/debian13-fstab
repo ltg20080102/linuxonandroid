@@ -1,0 +1,9 @@
+# /etc/fstab for the Debian 13 UML rootfs.
+#
+# Adapted from the Debian 13 generic arm64 cloud image.  The original file
+# referenced PARTUUIDs of the cloud GPT layout; those do not exist when ubd0 is
+# a standalone ext4 image mounted as /dev/ubda.  The original is preserved in
+# the image as /etc/fstab.cloud-orig.
+#
+# No separate EFI system partition exists in this image.
+/dev/ubda  /  ext4  rw,errors=remount-ro  0 1

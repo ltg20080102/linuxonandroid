@@ -1,0 +1,3 @@
+[submodule "linux-um-arm64"]
+	path = linux-um-arm64
+	url = git@github.com:ltg20080102/linux-um-arm64.git

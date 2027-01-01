@@ -1,1 +1,42 @@
-# linuxonandroid
+# LinuxOnAndroid
+
+Run a real Linux 7.3.1 ARM64 kernel as a User-Mode Linux process on a rooted
+Android 17 phone, using the Android NDK (bionic) host build and a glibc Linux
+root filesystem.
+
+## Repository map
+
+| Repository | Purpose |
+|---|---|
+| `linuxonandroid` | Orchestration, build scripts, Kconfig fragments, rootfs builders, tests, documentation |
+| `linux-um-arm64` | Kernel fork/branch based on Linux 7.3.1 (UML + Android/GPU kernel changes) |
+| `linux7.3.1-uml-gpu` | GPU host helper, virglrenderer/Venus integration and GPU build/test scripts |
+| `linux7.3.1-uml-net` | umnet/passt network components and network test tooling |
+
+## Current status
+
+- Linux 7.3.1 ARM64 UML bionic kernel: built and boot-verified on the phone.
+- Armbian XFCE graphical rootfs: built and boot-verified; GUI display is pending
+  DRM/GPU bring-up.
+- Network: `umnet + passt` verified on Alpine and Armbian (DHCP, DNS, IPv4/IPv6).
+- GPU kernel configuration: compiled; virtual GPU display/runtime validation and
+  host GPU helper are in progress.
+- GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
+  later optimization track.
+
+## Important exclusions
+
+Rootfs images, build outputs, the Android NDK, and local sysroots are not stored
+in this repository. They are large local artifacts or release assets with
+SHA256 checksums. See `docs/` for build and boot procedures.
+
+## Documentation
+
+- [Project baseline](docs/project-baseline.md)
+- [Build environment](docs/build-environment.md)
+- [Boot bring-up](docs/boot-bringup.md)
+- [Armbian GUI rootfs](docs/armbian-gui-rootfs.md)
+- [Networking](docs/networking-uml.md)
+- [GPU kernel configuration](docs/gpu-kernel-config.md)
+- [GUI rootfs candidates](docs/gui-rootfs-candidates.md)
+- [nolibc research](docs/nolibc-research.md)

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Cross-compile wrapper for the ARM64 UML kernel.
+# The kernel's LLVM=1 path selects --target=aarch64-linux-gnu itself.
+# Add the local glibc sysroot only for that target; host tools (and x86/x86_64
+# UML reference builds) must keep the host compiler's normal search paths.
+is_arm64=0
+compile_only=0
+for arg in "$@"; do
+    case "$arg" in
+        --target=aarch64-linux-gnu) is_arm64=1 ;;
+        -c|-S|-E|-M|-MM|-fsyntax-only) compile_only=1 ;;
+    esac
+done
+if [ "$is_arm64" = 1 ]; then
+    if [ "$compile_only" = 0 ]; then
+        exec /usr/bin/clang "$@" --sysroot="${UM_SYSROOT:-/home/ltg/linuxonandroid/build/sysroot}" -fuse-ld=lld
+    fi
+    exec /usr/bin/clang "$@" --sysroot="${UM_SYSROOT:-/home/ltg/linuxonandroid/build/sysroot}"
+fi
+exec /usr/bin/clang "$@"
