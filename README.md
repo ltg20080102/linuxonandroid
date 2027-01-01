@@ -24,7 +24,9 @@ root filesystem.
   `GL_RENDERER=virgl (Adreno 840)`.
 - Venus: standard `HOST_VISIBLE` path **verified** — guest reports `+host_visible`,
   enumerates `Virtio-GPU Venus (Adreno 840)`, and completes a headless compute/readback
-  through the host Venus helper. Next: GUI/display, image/WSI and zero-copy dma-buf.
+  through the host Venus helper. `vkcube` is available in the rootfs but needs a
+  display/scanout WSI path; that is the next GUI stage, followed by image/WSI and
+  zero-copy dma-buf.
   See [virtio-uml-host-visible.md](docs/virtio-uml-host-visible.md) and
   [host-gpu-venus.md](docs/host-gpu-venus.md).
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
@@ -46,6 +48,7 @@ SHA256 checksums. See `docs/` for build and boot procedures.
 - [VirGL GPU](docs/host-gpu-virgl.md)
 - [Venus host helper](docs/host-gpu-venus.md)
 - [virtio-uml standard HOST_VISIBLE](docs/virtio-uml-host-visible.md)
+- [vkcube / WSI notes](docs/vkcube-wsi.md)
 - [GPU kernel configuration](docs/gpu-kernel-config.md)
 - [GUI rootfs candidates](docs/gui-rootfs-candidates.md)
 - [nolibc research](docs/nolibc-research.md)

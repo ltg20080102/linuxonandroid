@@ -319,7 +319,7 @@ Host root daemon
 - [x] 在 host 验证 Venus Vulkan 扩展；构建 host virglrenderer Venus 后端并提交 host helper（Venus 模式）。
 - [x] 实现 virtio-uml 标准 `HOST_VISIBLE`（host-visible 共享内存区、guest TLB/DRM 映射、host helper blob fd 交付）；headless Venus compute 已验证。
 - [x] 使用 Armbian 自带 Mesa 27 的 Venus ICD，通过标准 `HOST_VISIBLE` 完成 `vkCreateDevice` 与 compute 读回。
-- [ ] 使用 `vkcube`/Zink 运行非 compute 的 Vulkan/OpenGL 测试。
+- [ ] 使用 `vkcube`/Zink 运行非 compute 的 Vulkan/OpenGL 测试（`vkcube` 已在 rootfs 中；当前 headless helper 无 display/scanout，`--wsi display` 与 Xvfb+XCB 均失败，等待 GUI 显示阶段；见 [vkcube-wsi.md](vkcube-wsi.md)）。
 - [ ] 实现 `AHardwareBuffer`/dma-buf 导入与 fence 同步。
 - [ ] 实现 direct scanout，移除逐帧回读。
 - [ ] 记录性能数据；如达到瓶颈，再启动 Turnip native context 评估。
