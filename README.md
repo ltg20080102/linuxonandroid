@@ -16,19 +16,23 @@ root filesystem.
 ## Current status
 
 - Linux 7.3.1 ARM64 UML bionic kernel: built and boot-verified on the phone.
-- Armbian XFCE graphical rootfs: built and boot-verified; GUI display is pending
-  the display/scanout and VT/KMS work.
+- Armbian XFCE graphical rootfs: built and boot-verified; XFCE GUI display verified
+  via the VT=y GUI kernel and host virtual scanout (KMS/EDID, `/dev/fb0`, LightDM,
+  Xorg and XFCE).
 - Network: `umnet + passt` verified on Alpine and Armbian (DHCP, DNS, IPv4/IPv6).
-- GPU kernel configuration: compiled; VT=n boot baseline verified.
+- GPU kernel configuration: compiled; VT=n headless and VT=y GUI kernels verified
+  (VT/UML console coexistence).
 - VirGL headless GPU: **verified** — guest sees virtio-gpu `/dev/dri`, draws with
   `GL_RENDERER=virgl (Adreno 840)`.
 - Venus: standard `HOST_VISIBLE` path **verified** — guest reports `+host_visible`,
   enumerates `Virtio-GPU Venus (Adreno 840)`, and completes a headless compute/readback
-  through the host Venus helper. `vkcube` is available in the rootfs but needs a
-  display/scanout WSI path; that is the next GUI stage, followed by image/WSI and
-  zero-copy dma-buf.
+  through the host Venus helper. `vkcube`/WSI has not been retested since display
+  support was added; next are input, image/WSI and zero-copy dma-buf.
   See [virtio-uml-host-visible.md](docs/virtio-uml-host-visible.md) and
   [host-gpu-venus.md](docs/host-gpu-venus.md).
+- GUI display: **verified** — VT=y GUI kernel + host virtual scanout; KMS/EDID,
+  `/dev/fb0`, LightDM autologin Xorg modesetting (GPU glamor on virgl/Adreno 840)
+  and XFCE. See [gui-display-bringup.md](docs/gui-display-bringup.md).
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
   later optimization track.
 
@@ -49,6 +53,7 @@ SHA256 checksums. See `docs/` for build and boot procedures.
 - [Venus host helper](docs/host-gpu-venus.md)
 - [virtio-uml standard HOST_VISIBLE](docs/virtio-uml-host-visible.md)
 - [vkcube / WSI notes](docs/vkcube-wsi.md)
+- [GUI display bring-up](docs/gui-display-bringup.md)
 - [GPU kernel configuration](docs/gpu-kernel-config.md)
 - [GUI rootfs candidates](docs/gui-rootfs-candidates.md)
 - [nolibc research](docs/nolibc-research.md)

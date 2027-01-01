@@ -1,30 +1,34 @@
 # GPU/显示内核配置（um-arm64-bionic-gpu）
 
+> **后续更新（2027-01-01）：** GUI 阶段已解决 VT 与 UML stdio console 冲突
+> （`um-arm64` `be0c251`：VT 启用时 UML console 使用动态 major 0 / `umltty`，VT 保留
+> tty major 4）。GUI/VT=y 内核产物为 `build/gui-artifacts/linux-bionic`
+> （SHA256 `3fed5c11...`），LightDM/Xorg/XFCE 已验证；VT=n 基线保持不变。详见
+> [gui-display-bringup.md](gui-display-bringup.md)。以下其余内容保留早期阶段记录。
+
 ## 当前版本选择（2027-01-01，方案 A）
 
-lead 决策采用方案 A：先做 VT=n 的 GPU 内核作为当前开发基线，VT=y 版本保留为
-后续 GUI 参考。
+lead 决策采用方案 A：先做 VT=n 的 GPU 内核作为 headless 开发基线；VT=y 已在后续
+GUI 阶段解决 console 冲突并用于 Xorg/LightDM/XFCE。
 
 | 版本 | 合并的 fragment | 产物 | fd:1 console | 当前定位 |
 | --- | --- | --- | --- | --- |
 | **VT=n（当前基线）** | `config/um-arm64-gpu.config` | `build/gpu-artifacts-vtoff/linux-bionic` | 正常：UML stdio console 注册成功，`tty0` + `mc-1` | headless GPU/DRM/FB/dma-buf 开发基线 |
-| **VT=y（后续参考）** | 追加 `config/um-arm64-gpu-vt.config` | `build/gpu-artifacts/linux-bionic` | 丢失：只剩 `mc-1` | 后续 GUI/console 方案参考，不用于当前 gate |
+| **VT=y（GUI）** | 追加 `config/um-arm64-gpu-vt.config` | `build/gui-artifacts/linux-bionic` | 正常：`tty0` + `umltty0..15` | GUI/LightDM/XFCE 内核；旧 `build/gpu-artifacts/linux-bionic`（`fc5f7439...`）保留为历史参考 |
 
 - VT=n 当前基线保留：`DRM`、`DRM_VIRTIO_GPU`、`DRM_VIRTIO_GPU_KMS`、`FB`、
   `UDMABUF`、`DMABUF_HEAPS`、`DMABUF_HEAPS_SYSTEM`、`VIRTIO_UML`、
   `UML_DMA_EMULATION`、`UML_IOMEM_EMULATION`、`SMP`、4 KiB page、`STATIC_LINK`、
   `UML_NET_VECTOR`。
-- VT=y 当前不可作为正常启动内核：`CONFIG_VT` 的 `vty_init` 在 fs_initcall
-  注册 tty major 4，早于 UML stdio console 的 late_initcall；后者
-  `register_lines` 失败（dmesg: `register_lines : can't register UML console
-  driver`）。`VT_CONSOLE=n` 不足以避免该冲突，最终 console 只剩 `mc-1`。
-- **Xorg/LightDM/XFCE/GUI 不在当前 VT=n 基线的验证范围**。VT=n 没有 VT，
-  不能直接使用依赖 VT 的 Xorg/LightDM 路径；GUI 需要另行解决。后续可评估不依赖
-  VT 的 KMS/Wayland 路线（需先有 GPU 设备）；VT=y 可作为 GUI/console 并存的
-  参考，但需先解决上述 console 冲突。
-- 约束：未修改 `linux-um-arm64` 源码；未覆盖现有 bionic 产物和 VT=y 参考产物；
-  本地 canonical `rootfs/armbian/armbian.ext4` 未修改；boot 回归中 ADB 只操作
-  `/data/local/tmp`；未启动 host GPU helper，未使用 apt。
+- VT=y 的 console 冲突已由 `be0c251` 解决：`CONFIG_VT` 启用时 `stdio_console.c` 把
+  UML stdio console 改为动态主设备号 0 / `umltty0..15`，VT 保留 tty major 4 和
+  `/dev/tty0..63`；fd:1 console 与 `/dev/tty0` 可同时使用。VT=n 路径保持原样。
+- GUI 显示已使用 VT=y GUI 内核 + helper 虚拟屏幕验证：KMS/EDID、`/dev/fb0`、
+  LightDM 自动登录 Xorg modesetting + XFCE；VT=n 仍作为 headless 基线。
+  详见 [gui-display-bringup.md](gui-display-bringup.md)。
+- 约束：VT=n 基线产物与旧 VT=y 参考产物未覆盖；canonical rootfs 未修改；boot/设备
+  测试只写 `/data/local/tmp`；未使用 host apt。GUI 阶段新增内核 commit `be0c251`
+  与 helper `9a59beb`，见 [gui-display-bringup.md](gui-display-bringup.md)。
 
 ## 配置 fragment
 

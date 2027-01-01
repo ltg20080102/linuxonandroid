@@ -1,5 +1,9 @@
 # vkcube / WSI 试验记录（2027-01-01）
 
+> **后续更新（2027-01-01）：** GUI 显示阶段已通过 VT=y 内核 + helper 虚拟屏幕验证
+> LightDM/XFCE（见 [gui-display-bringup.md](gui-display-bringup.md)）；`vkcube`/WSI
+> 本轮未重测。以下结论针对当时的 headless helper。
+
 ## 结论
 
 Armbian rootfs 自带 `vkcube`（`vulkan-tools 1.4.341.0+dfsg1-1`，`/usr/bin/vkcube`），
