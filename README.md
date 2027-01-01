@@ -40,11 +40,14 @@ root filesystem.
   clean stop/remount and long-run checks remain. The APK is debug-signed and
   local-only (App code has no top-level LICENSE). See
   [android-shell-integration.md](docs/android-shell-integration.md).
-- dma-buf / PRIME: host-side audit and a P0–P4 plan are complete. The chosen
-  target is an Android AHB/dma-buf, direct-render-capable display path (zero
-  CPU readback/copy; HWC direct scanout as an optimization), starting with P0
-  host capability probes. No zero-copy path is implemented yet. See
-  [dma-buf-zero-copy-design.md](docs/dma-buf-zero-copy-design.md).
+- dma-buf / PRIME: host-side audit and a P0–P4 plan are complete; P0 probes
+  were run on the device and the first opt-in **AHB display path** is verified
+  on the phone (helper GPU blits the VirGL scanout into an app AHB; app presents
+  it with EGL). Still missing: double-buffering/fences, HWC direct scanout,
+  Venus scanout and porting the helper patch to `uml-gpu`. See
+  [dma-buf-zero-copy-design.md](docs/dma-buf-zero-copy-design.md),
+  [p0-dmabuf-probe-results.md](docs/p0-dmabuf-probe-results.md) and
+  [ahb-display-path.md](docs/ahb-display-path.md).
 - GPU strategy: virtio-gpu + virglrenderer + Venus; Turnip native context is a
   later optimization track.
 
@@ -77,6 +80,8 @@ artifacts, hashes and the clean-up list are in
 - [GUI display bring-up](docs/gui-display-bringup.md)
 - [Android app shell integration](docs/android-shell-integration.md)
 - [dma-buf / PRIME zero-copy design](docs/dma-buf-zero-copy-design.md)
+- [P0 dma-buf/AHB probe results](docs/p0-dmabuf-probe-results.md)
+- [AHB display path](docs/ahb-display-path.md)
 - [GPU kernel configuration](docs/gpu-kernel-config.md)
 - [GUI rootfs candidates](docs/gui-rootfs-candidates.md)
 - [nolibc research](docs/nolibc-research.md)

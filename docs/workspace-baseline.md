@@ -29,7 +29,7 @@ rootfs。
 | 内核 | `linux-um-arm64` main `be0c251`；App shell 分支 `fa4240d` |
 | helper | `uml-gpu` main `9a59beb` |
 | App 源码 | `build/app-shell`，本地分支 `um-arm64-app-shell` `978061b`；备份 `/home/ltg/linuxonandroid-backups/app-shell/` |
-| App 最终 APK | `build/app-shell/build/app/uml-android.apk`，SHA256 `abe6126c609fa611f490776ee9be8d8011cd030c36c842683bc8fa1fff8c7b85` |
+| App 最终 APK | `build/app-shell/build/app/uml-android.apk`，SHA256 `5d2430c318bcd892448ac8bf718272b6785af26258336e07e40dddcd2fe00b38`（含 opt-in AHB 路径） |
 | main GUI 内核 | `build/gui-artifacts/linux-bionic`，SHA256 `3fed5c11aa355ae5046a7fc96976ef4ae1ca1f6f829fff7f4733bfd67af768be` |
 | App shell 内核 | `build/app-kernel-artifacts/linux-bionic`，SHA256 `acf09ec70fbbde572a970e2432c3ac2d04231a03c56ceefd09b75ebdb7e5982e` |
 | App stub | `build/app-kernel-artifacts/stub_exe_bionic`，SHA256 `e0806b97ed8bc9b9021eca327e07a0082d6d99ec1619ccb93a20c9506b2be1fe` |

@@ -785,3 +785,21 @@ P0  ──(host EGL/Vulkan/AHB/linear image 结果)──┐
 
 该决策不改变现有 App/内核/helper 的生产路径；实际改动仍需等 P0 设备探针结果后
 再进入分支和提交。
+
+---
+
+## 8. P0 结果与 P2 首版状态（2027-01-01 更新）
+
+- P0 真机探针已完成，结果与原始日志索引见
+  [p0-dmabuf-probe-results.md](p0-dmabuf-probe-results.md)。
+  关键结论：EGL 无 dma-buf import/export 但 AHB 通路完整；Vulkan 的 VkBuffer
+  dma-buf 可用、VkImage dma-buf 被 image modifier 缺失阻塞；AHB 导入
+  EGL/Vulkan 与跨进程传递均可用；真实 Xorg 下 `vkcube --wsi xcb` 已不再是 DRI3
+  问题，但画面黑屏，host helper 缺 EGL/GBM dma-buf 导入。
+- 按第 7 节决策，P2 首版已实现并真机验证：**App 分配 AHB → helper 用
+  `virgl_renderer_resource_import_eglimage` 导入 → `VIRGL_CCMD_BLIT` 将 VirGL
+  scanout GPU 拷贝到 AHB → App EGL 呈现**。当前为 opt-in
+  `debug.uml.ahb=1`，默认仍是原 memfd 路径；失败自动回退。详见
+  [ahb-display-path.md](ahb-display-path.md)。
+- 仍未完成：AHB 双/三缓冲与 fence/release 协议、App EGL 呈现改成 HWC direct
+  scanout、Venus scanout、AHB helper patch 移植回 `uml-gpu`、性能对比数据。

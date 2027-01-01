@@ -524,3 +524,16 @@ Reset/Remove 只动 App 私有目录 `.../files/armbian`；不会碰 `rootfs/arm
 - 主机日志/截图：`uml-gpu/build/app-shell-device/`（`boot-running.log`、`gpu-running.log`、`network-running.log`、`host-screen-1.png`、`host-screen-menu2.png`、`host-screen-terminal.png`、`logcat-retry.txt`）。
 - App 源码：`build/app-shell`，分支 `um-arm64-app-shell`，提交 `978061b`；备份 `/home/ltg/linuxonandroid-backups/app-shell/`（bundle + APK + SHA256SUMS）。
 - 最终 APK：`build/app-shell/build/app/uml-android.apk`，SHA256 `abe6126c...`。
+
+### 12.5 后续：AHB 显示路径验证（2027-01-01）
+
+- 在 App 外壳基础上新增 opt-in AHB 显示路径（`debug.uml.ahb=1`）：helper 导入
+  App 的 AHardwareBuffer 并用 `VIRGL_CCMD_BLIT` 把 scanout GPU 拷贝进去，App
+  用 EGL 呈现；失败自动回退原 memfd 路径。
+- 真机结果：`gpu.log` 出现 `AHB_READY=1`、`AHB_BLIT shown=4 fmt=1`，App 日志
+  `presentAhb first frame ok`；AHB 截图与旧 memfd 截图的 guest 区域逐像素一致。
+- 第一次黑屏原因是 `eglCreateImageKHR` 使用了当前 context 而非
+  `EGL_NO_CONTEXT`（`EGL_BAD_CONTEXT 0x3006`）。
+- 新 APK：`build/app-shell/build/app/uml-android.apk`，SHA256
+  `5d2430c318bcd892448ac8bf718272b6785af26258336e07e40dddcd2fe00b38`；
+  App 本地提交 `84b9d7f`。完整记录见 [ahb-display-path.md](ahb-display-path.md)。
