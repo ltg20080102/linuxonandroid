@@ -334,8 +334,8 @@ Host root daemon
 - [ ] 使用 `vkcube`/Zink 运行非 compute 的 Vulkan/OpenGL 测试（`vkcube` 已在 rootfs；GUI 显示已通但 vkcube/WSI 本轮未重测；见 [vkcube-wsi.md](vkcube-wsi.md) 与 [gui-display-bringup.md](gui-display-bringup.md)）。
 - [ ] 启用 guest 输入（`VIRTIO_INPUT` 或 USB HID），验证 Xorg/XFCE 键盘鼠标。
 - [ ] 验证 App 外壳剩余项：停止流程与只读 remount、音频输出、停止/重启循环、长期负载，以及 App 内 `glxinfo`/`vulkaninfo` 证据（App 无键盘转发；见 [android-shell-integration.md](android-shell-integration.md) 第 12 节）。
-- [ ] 实现 `AHardwareBuffer`/dma-buf 导入与 fence 同步。
-- [ ] 实现 direct scanout，移除逐帧回读。
+- [ ] 实现 `AHardwareBuffer`/dma-buf 导入与 fence 同步（主机侧审计与 P0–P4 方案见 [dma-buf-zero-copy-design.md](dma-buf-zero-copy-design.md)）。
+- [ ] 实现 direct scanout，移除逐帧回读（同上）。
 - [ ] 记录性能数据；如达到瓶颈，再启动 Turnip native context 评估。
 
 ## 10. 备选与回退
